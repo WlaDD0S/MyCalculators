@@ -144,17 +144,26 @@
       accent-color: var(--danger);
     }
     .notch-labels {
-      display: grid;
+      display: flex;
+      justify-content: space-between;
       font-size: 0.68rem;
       color: var(--muted);
       margin-top: 6px;
-      text-align: center;
-      gap: 2px;
+      position: relative;
     }
     .notch-labels span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      flex: 0 0 auto;
+      text-align: center;
+      min-width: 20px;
+    }
+    .notch-labels span:first-child {
+      text-align: left;
+    }
+    .notch-labels span:last-child {
+      text-align: right;
     }
     .notch-labels span.active {
       color: var(--accent);
@@ -253,7 +262,7 @@
       </div>
     </div>
 
-    <div class="step-count"><span data-i18n="serviceStepCount">Service brake steps</span>: <strong id="stepCountValue">—</strong></div>
+    <div class="step-count"><span data-i18n="serviceStepCount">Service brake steps</span>: <input id="stepCountValue" type="number" min="1" max="8" step="1" value="8" style="width: 50px; padding: 2px 6px; background: #202020; color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 0.85rem;" /></div>
 
     <div class="slider-wrap">
       <label for="brakeNotch"><span data-i18n="brakeStep">Brake step</span>: <strong id="notchName">Full Service</strong></label>
@@ -362,33 +371,33 @@
         loadingTrains: "Загрузка списка поездов…",
         selectTrain: "Выберите поезд",
         trainListLoaded: "Названия загружены из British Railway Wiki (Roblox); параметры торможения — из примерной таблицы.",
-        trainListError: "Не удалось загрузить список поездов с Fandom. Экстренный расчёт доступен.",
+        trainListError: "Не удалось загрузить список поездов. Доступно только экстренное торможение.",
         trainSource: "Источник: British Railway Wiki (Roblox)",
-        unsupportedTrain: "Для этого поезда нет профиля в таблице торможения. Служебный расчёт недоступен.",
+        unsupportedTrain: "Служебное торможение недоступно для этого поезда.",
         carCount: "Количество вагонов (4–10)",
-        carCountError: "Укажите целое число вагонов от 4 до 10.",
+        carCountError: "Введите от 4 до 10 вагонов.",
         weather: "Погода",
         dryWeather: "Сухо / дождь с песком",
         rainWeather: "Дождь без песка",
-        emergencyDecel: "Из статистики состава",
-        wikiBrakingLoading: "— загрузка из Wiki…",
+        emergencyDecel: "Замедление торможения (м/с²)",
+        wikiBrakingLoading: "— загрузка…",
         wikiBrakingValue: "— Wiki: ",
-        wikiBrakingMissing: "— в Wiki нет значения",
-        wikiBrakingError: "— ошибка загрузки Wiki",
+        wikiBrakingMissing: "— недоступно",
+        wikiBrakingError: "— ошибка загрузки",
         serviceStepCount: "Ступени служебного тормоза",
         brakeStep: "Ступень тормоза",
         brakingDistance: "Тормозной путь",
-        effective: "Эффективное замедление",
+        effective: "Эффективное",
         fullService: "Полное служебное",
         emergency: "Экстренное",
         step: "Ступень",
         fullServiceResult: "полное служебное",
         buildDelay: "задержка нарастания",
         enteredRange: "выбранный диапазон скоростей",
-        invalidSpeed: "Введите корректные скорости; конечная скорость не должна быть выше начальной.",
-        invalidDecel: "Замедление экстренного торможения должно быть больше нуля.",
-        invalidEffectiveDecel: "Эффективное замедление должно быть больше нуля. Проверьте настройки служебного тормоза.",
-        approximateTable: "Приблизительный расчёт по предоставленной таблице; нарастание смоделировано как задержка без изменения скорости.",
+        invalidSpeed: "Конечная скорость должна быть не выше начальной.",
+        invalidDecel: "Значение экстренного торможения должно быть больше нуля.",
+        invalidEffectiveDecel: "Торможение слишком слабое. Проверьте настройки служебного тормоза.",
+        approximateTable: "⚠️ Приблизительно – данные могут быть неточными",
       }
     };
 
@@ -632,12 +641,12 @@
       carCountEl.min = LOCO_CARS_MIN;
       carCountEl.max = LOCO_CARS_MAX;
       const profile = selectedProfile();
-      currentSteps = profile ? profile.steps : 3;
+      currentSteps = profile ? profile.steps : Number(stepCountValueEl.value) || 3;
+      stepCountValueEl.value = currentSteps;
       notches = buildNotches(currentSteps);
       sliderEl.min = 0;
       sliderEl.max = currentSteps;
       applySemantic(semantic, currentSteps);
-      stepCountValueEl.textContent = profile ? String(profile.steps) : "—";
       renderLabels();
       update();
     }
@@ -893,12 +902,13 @@
       do {
         const url = new URL(FANDOM_API);
         url.searchParams.set("action", "query");
-        url.searchParams.set("list", "embeddedin");
-        url.searchParams.set("eititle", "Template:Train");
-        url.searchParams.set("eilimit", "500");
+        url.searchParams.set("list", "categorymembers");
+        url.searchParams.set("cmtitle", "Category:Active_Rolling_Stock");
+        url.searchParams.set("cmlimit", "500");
+        url.searchParams.set("cmtype", "page");
         url.searchParams.set("format", "json");
         url.searchParams.set("origin", "*");
-        if (continueToken) url.searchParams.set("eicontinue", continueToken);
+        if (continueToken) url.searchParams.set("cmcontinue", continueToken);
 
         const response = await fetch(url);
         if (!response.ok) {
@@ -908,8 +918,8 @@
         if (data.error) {
           throw new Error(data.error.info || "Fandom API request failed");
         }
-        pages.push(...(data.query?.embeddedin || []));
-        continueToken = data.continue?.eicontinue || "";
+        pages.push(...(data.query?.categorymembers || []));
+        continueToken = data.continue?.cmcontinue || "";
       } while (continueToken);
 
       const uniquePages = new Map();
@@ -983,6 +993,16 @@
     carCountEl.addEventListener("input", update);
     weatherEl.addEventListener("change", update);
     sliderEl.addEventListener("input", update);
+    stepCountValueEl.addEventListener("input", () => {
+      const steps = Number(stepCountValueEl.value);
+      if (steps >= 1 && steps <= 8) {
+        currentSteps = steps;
+        notches = buildNotches(currentSteps);
+        sliderEl.max = currentSteps;
+        renderLabels();
+        update();
+      }
+    });
     applyLanguage(PAGE_LANGUAGE);
     initializeTrainList();
   </script>

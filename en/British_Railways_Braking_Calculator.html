@@ -253,7 +253,7 @@
       </div>
     </div>
 
-    <div class="step-count"><span data-i18n="serviceStepCount">Service brake steps</span>: <strong id="stepCountValue">—</strong></div>
+    <div class="step-count"><span data-i18n="serviceStepCount">Service brake steps</span>: <input id="stepCountValue" type="number" min="1" max="8" step="1" value="8" style="width: 50px; padding: 2px 6px; background: #202020; color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 0.85rem;" /></div>
 
     <div class="slider-wrap">
       <label for="brakeNotch"><span data-i18n="brakeStep">Brake step</span>: <strong id="notchName">Full Service</strong></label>
@@ -328,31 +328,31 @@
         trainListLoaded: "Train names loaded from British Railway Wiki (Roblox); braking values use the approximate provided table.",
         trainListError: "Could not load the train list from Fandom. Emergency calculation is still available.",
         trainSource: "Source: British Railway Wiki (Roblox)",
-        unsupportedTrain: "No braking-table profile is available for this train. Service braking cannot be calculated.",
+        unsupportedTrain: "Service braking unavailable for this train.",
         carCount: "Number of coaches (4–10)",
-        carCountError: "Enter a whole number of coaches from 4 to 10.",
+        carCountError: "Enter 4 to 10 coaches.",
         weather: "Weather",
         dryWeather: "Dry / rain with sanding",
         rainWeather: "Rain without sanding",
-        emergencyDecel: "From Consist Stats",
-        wikiBrakingLoading: "— loading from Wiki…",
+        emergencyDecel: "Braking deceleration (m/s²)",
+        wikiBrakingLoading: "— loading…",
         wikiBrakingValue: "— Wiki: ",
-        wikiBrakingMissing: "— Wiki value unavailable",
-        wikiBrakingError: "— Wiki lookup failed",
+        wikiBrakingMissing: "— not available",
+        wikiBrakingError: "— load failed",
         serviceStepCount: "Service brake steps",
         brakeStep: "Brake step",
         brakingDistance: "Braking distance",
-        effective: "Effective deceleration",
+        effective: "Effective",
         fullService: "Full Service",
         emergency: "Emergency",
         step: "Step",
         fullServiceResult: "full service",
         buildDelay: "build-up delay",
         enteredRange: "selected speed range",
-        invalidSpeed: "Enter valid speeds with target speed no higher than initial speed.",
-        invalidDecel: "Emergency deceleration must be greater than zero.",
-        invalidEffectiveDecel: "Effective deceleration must be greater than zero. Check the service settings.",
-        approximateTable: "Approximate calculation from the provided table; build-up is modelled as a speed-preserving delay.",
+        invalidSpeed: "Target speed must be less than or equal to initial speed.",
+        invalidDecel: "Emergency braking value must be greater than zero.",
+        invalidEffectiveDecel: "Braking too weak. Check service brake settings.",
+        approximateTable: "⚠️ Approximate – data may be inaccurate",
       },
       ru: {
         title: "Тормозной путь",
@@ -632,12 +632,12 @@
       carCountEl.min = LOCO_CARS_MIN;
       carCountEl.max = LOCO_CARS_MAX;
       const profile = selectedProfile();
-      currentSteps = profile ? profile.steps : 3;
+      currentSteps = profile ? profile.steps : Number(stepCountValueEl.value) || 3;
+      stepCountValueEl.value = currentSteps;
       notches = buildNotches(currentSteps);
       sliderEl.min = 0;
       sliderEl.max = currentSteps;
       applySemantic(semantic, currentSteps);
-      stepCountValueEl.textContent = profile ? String(profile.steps) : "—";
       renderLabels();
       update();
     }
@@ -893,12 +893,13 @@
       do {
         const url = new URL(FANDOM_API);
         url.searchParams.set("action", "query");
-        url.searchParams.set("list", "embeddedin");
-        url.searchParams.set("eititle", "Template:Train");
-        url.searchParams.set("eilimit", "500");
+        url.searchParams.set("list", "categorymembers");
+        url.searchParams.set("cmtitle", "Category:Active_Rolling_Stock");
+        url.searchParams.set("cmlimit", "500");
+        url.searchParams.set("cmtype", "page");
         url.searchParams.set("format", "json");
         url.searchParams.set("origin", "*");
-        if (continueToken) url.searchParams.set("eicontinue", continueToken);
+        if (continueToken) url.searchParams.set("cmcontinue", continueToken);
 
         const response = await fetch(url);
         if (!response.ok) {
@@ -908,8 +909,8 @@
         if (data.error) {
           throw new Error(data.error.info || "Fandom API request failed");
         }
-        pages.push(...(data.query?.embeddedin || []));
-        continueToken = data.continue?.eicontinue || "";
+        pages.push(...(data.query?.categorymembers || []));
+        continueToken = data.continue?.cmcontinue || "";
       } while (continueToken);
 
       const uniquePages = new Map();
@@ -983,6 +984,16 @@
     carCountEl.addEventListener("input", update);
     weatherEl.addEventListener("change", update);
     sliderEl.addEventListener("input", update);
+    stepCountValueEl.addEventListener("input", () => {
+      const steps = Number(stepCountValueEl.value);
+      if (steps >= 1 && steps <= 8) {
+        currentSteps = steps;
+        notches = buildNotches(currentSteps);
+        sliderEl.max = currentSteps;
+        renderLabels();
+        update();
+      }
+    });
     applyLanguage(PAGE_LANGUAGE);
     initializeTrainList();
   </script>
