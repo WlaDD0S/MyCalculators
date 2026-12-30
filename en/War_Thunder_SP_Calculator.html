@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <title data-i18n="pageTitle">Калькулятор SP War Thunder (датамайн)</title>
@@ -16,6 +16,8 @@
   .header-field { display: grid; gap: 4px; min-width: 110px; }
   .header-label, .sidebar-label { color: var(--muted); font-size: 10px; letter-spacing: .06em; }
   .header-field input, .header-field select { min-width: 110px; }
+  .language-link { display: inline-block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; font-size: 13px; }
+  .language-link:hover { background: #303030; }
   .br-controls { display: flex; align-items: end; gap: 8px; }
   .br-control { min-width: 235px; }
   .br-slider { width: 100%; accent-color: var(--teal); }
@@ -196,13 +198,10 @@
           </div>
         </div>
       </div>
-      <label class="header-field">
+      <div class="header-field">
         <span class="header-label" data-i18n="languageLabel">ЯЗЫК</span>
-        <select id="langSelect">
-          <option value="Russian">Русский</option>
-          <option value="English">English</option>
-        </select>
-      </label>
+        <a class="language-link" href="../ru/War_Thunder_SP_Calculator.html" lang="ru">Русский</a>
+      </div>
       <div class="refresh-control">
         <span class="header-label" data-i18n="dataLabel">ДАННЫЕ</span>
         <button id="refreshDataBtn" class="btn-primary" type="button" data-i18n="refreshData">ОБНОВИТЬ С GITHUB</button>
@@ -442,7 +441,8 @@ const UI_TEXT = {
     savePresetError: "Error saving preset: {error}"
   }
 };
-let currentLanguage = "Russian";
+const PAGE_LANGUAGE = "English";
+let currentLanguage = PAGE_LANGUAGE;
 let activeSlotIdx = null;
 const SAVED_PRESET_PREFIX = "wt-sp-calc-presets:";
 const UNIT_PREFIX_ICON_CHARS = new Set(["▂", "▃", "▄", "▅", "▇", "␗", "☢", "◔", "▀", "◄", "◈", "◊", "◘", "◌", "◢", "◍", "◥", "␙", "◐", "◗", "○", "◆", "␠", "⋠", "◡", "◉", "\uF059"]);
@@ -1098,14 +1098,14 @@ async function loadAircraftDatamine(ac, forceRefresh) {
 async function initializeRemoteDatamine(forceRefresh = false) {
   const status = document.getElementById("statusMsg");
   const refreshButton = document.getElementById("refreshDataBtn");
-  currentLanguage = document.getElementById("langSelect").value === "English" ? "English" : "Russian";
+  currentLanguage = PAGE_LANGUAGE;
   applyStaticTranslations();
   refreshButton.disabled = true;
   remoteStaleCacheUsed = false;
   remoteCacheWarning = "";
   status.textContent = t("loadingList");
   try {
-    const lang = document.getElementById("langSelect").value;
+    const lang = PAGE_LANGUAGE;
     const [wpcostRaw, unitsCsv, weaponryCsv] = await Promise.all([
       fetchGitHubText("char.vromfs.bin_u/config/wpcost.blkx", forceRefresh),
       fetchGitHubText("lang.vromfs.bin_u/lang/units.csv", forceRefresh),
@@ -1716,8 +1716,6 @@ renderWeaponList(ac);
 updateLoadoutSummary(ac);
 }
 document.getElementById("refreshDataBtn").addEventListener("click", () => initializeRemoteDatamine(true));
-document.getElementById("langSelect").addEventListener("change", () => initializeRemoteDatamine());
-
 document.getElementById("searchBox").addEventListener("input", filterSelect);
 document.getElementById("aircraftSelect").addEventListener("change", loadAircraft);
 document.getElementById("aircraftList").addEventListener("click", event => {

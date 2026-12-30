@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e1e1e" />
+  <title>MyCalculators</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #1e1e1e;
+      --surface: #262626;
+      --border: #3a3a3a;
+      --text: #f0f0f0;
+      --muted: #a3a3a3;
+      --accent: #72d6bd;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    main {
+      width: 100%;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    header p, .card p, footer {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    header p {
+      margin: 3px 0 0;
+      font-size: 12px;
+    }
+    .language-link {
+      display: inline-block;
+      padding: 10px 12px;
+      border: 1px solid #555;
+      border-radius: 6px;
+      background: #383838;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 16px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .card p {
+      margin: 10px 0 18px;
+      font-size: 13px;
+    }
+    .card a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      margin-top: auto;
+      padding: 10px 14px;
+      border: 1px solid #555;
+      border-radius: 6px;
+      background: #383838;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .card a:hover, .card a:focus-visible, .language-link:hover {
+      background: #454545;
+    }
+    footer {
+      margin-top: 24px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    footer a {
+      color: var(--accent);
+    }
+    @media (max-width: 640px) {
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .cards {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        min-height: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>MyCalculators</h1>
+        <p>Choose a calculator.</p>
+      </div>
+      <a class="language-link" href="../ru/index.html" lang="ru">Русский</a>
+    </header>
+
+    <section class="cards" aria-label="Calculators">
+      <article class="card">
+        <h2>British Railways Braking Calculator</h2>
+        <p>Estimate service and emergency braking distance for British Railway trains.</p>
+        <a href="British_Railways_Braking_Calculator.html">Open calculator</a>
+      </article>
+
+      <article class="card">
+        <h2>War Thunder SP Calculator</h2>
+        <p>Calculate aircraft respawn points for Ground Realistic Battles.</p>
+        <a href="War_Thunder_SP_Calculator.html">Open calculator</a>
+      </article>
+    </section>
+
+    <footer>
+      No installation or build step required.
+      · <a href="https://github.com/WlaDD0S/MyCalculators">Source on GitHub</a>
+    </footer>
+  </main>
+</body>
+</html>

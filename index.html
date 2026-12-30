@@ -3,198 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#1e1e1e" />
+  <meta http-equiv="refresh" content="0; url=en/index.html" />
   <title>MyCalculators</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
+      --bg: #1e1e1e;
+      --surface: #262626;
+      --border: #3a3a3a;
+      --text: #f0f0f0;
+      --muted: #a3a3a3;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
       min-height: 100vh;
-      padding: 32px 16px;
+      margin: 0;
       display: grid;
       place-items: center;
-      background: radial-gradient(ellipse at top, #1e293b, var(--bg) 60%);
-      color: var(--text);
-      font-family: Inter, system-ui, -apple-system, sans-serif;
-    }
-    main {
-      width: min(100%, 900px);
-    }
-    header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 24px;
-      margin-bottom: 28px;
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: clamp(1.8rem, 5vw, 2.5rem);
-    }
-    header p, .card p, footer {
-      color: var(--muted);
-      line-height: 1.6;
-    }
-    header p {
-      margin: 0;
-    }
-    .language {
-      flex: 0 0 auto;
-    }
-    .language label {
-      display: block;
-      margin-bottom: 6px;
-      color: var(--muted);
-      font-size: 0.8rem;
-    }
-    select {
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 9px;
       background: var(--bg);
       color: var(--text);
-      font: inherit;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .card {
-      display: flex;
-      flex-direction: column;
-      min-height: 250px;
-      padding: 22px;
+    main {
+      width: min(100% - 32px, 560px);
+      padding: 18px;
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 7px;
       background: var(--surface);
+      box-shadow: 0 2px 6px rgba(0,0,0,.12);
     }
-    .card h2 {
-      margin: 0;
-      font-size: 1.2rem;
-    }
-    .card p {
-      margin: 12px 0 20px;
-    }
-    .card a {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      align-self: flex-start;
-      margin-top: auto;
-      padding: 10px 14px;
-      border-radius: 9px;
-      background: var(--accent);
-      color: #082f49;
-      font-weight: 700;
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    nav { display: flex; gap: 8px; }
+    a {
+      padding: 10px 12px;
+      border: 1px solid #555;
+      border-radius: 6px;
+      background: #383838;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
       text-decoration: none;
     }
-    .card a:hover, .card a:focus-visible {
-      background: #7dd3fc;
-    }
-    footer {
-      margin-top: 24px;
-      font-size: 0.9rem;
-      text-align: center;
-    }
-    footer a {
-      color: var(--accent);
-    }
-    [hidden] { display: none !important; }
-    @media (max-width: 640px) {
-      header {
-        align-items: stretch;
-        flex-direction: column;
-      }
-      .language {
-        align-self: flex-start;
-      }
-      .cards {
-        grid-template-columns: 1fr;
-      }
-      .card {
-        min-height: 0;
-      }
-    }
+    a:hover, a:focus-visible { background: #454545; }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <div>
-        <h1>MyCalculators</h1>
-        <p data-en="Small browser calculators for train braking and War Thunder SP."
-           data-ru="Небольшие браузерные калькуляторы торможения поездов и очков возрождения War Thunder.">
-          Small browser calculators for train braking and War Thunder SP.
-        </p>
-      </div>
-      <div class="language">
-        <label for="language" data-en="Language" data-ru="Язык">Language</label>
-        <select id="language" aria-label="Language">
-          <option value="en">English</option>
-          <option value="ru">Русский</option>
-        </select>
-      </div>
-    </header>
-
-    <section id="calculators" class="cards" aria-label="Calculators">
-      <article class="card">
-        <h2 data-en="British Railways Braking Calculator"
-            data-ru="Калькулятор тормозного пути">British Railways Braking Calculator</h2>
-        <p data-en="Estimate service and emergency braking distance. Train names and emergency braking values are loaded from the Wiki."
-           data-ru="Расчёт служебного и экстренного тормозного пути. Названия поездов и параметры экстренного торможения загружаются из Wiki.">
-          Estimate service and emergency braking distance. Train names and emergency braking values are loaded from the Wiki.
-        </p>
-        <a href="British_Railways_Braking_Calculator.html"
-           data-en="Open calculator"
-           data-ru="Открыть калькулятор">Open calculator</a>
-      </article>
-
-      <article class="card">
-        <h2 data-en="War Thunder SP Calculator"
-            data-ru="Калькулятор SP War Thunder">War Thunder SP Calculator</h2>
-        <p data-en="Calculate aircraft respawn points for Ground Realistic Battles using datamine data."
-           data-ru="Расчёт очков возрождения авиации в наземных реалистичных боях по данным датамайна.">
-          Calculate aircraft respawn points for Ground Realistic Battles using datamine data.
-        </p>
-        <a href="War_Thunder_SP_Calculator.html"
-           data-en="Open calculator"
-           data-ru="Открыть калькулятор">Open calculator</a>
-      </article>
-    </section>
-
-    <footer>
-      <span data-en="No installation or build step required."
-            data-ru="Установка и сборка не требуются.">No installation or build step required.</span>
-      · <a href="https://github.com/WlaDD0S/MyCalculators"
-           data-en="Source on GitHub"
-           data-ru="Исходный код на GitHub">Source on GitHub</a>
-    </footer>
+    <h1>MyCalculators</h1>
+    <p>Opening the English calculator menu…</p>
+    <nav aria-label="Language">
+      <a href="en/index.html">English</a>
+      <a href="ru/index.html" lang="ru">Русский</a>
+    </nav>
   </main>
-
-  <script>
-    const languageSelect = document.getElementById("language");
-    const calculators = document.getElementById("calculators");
-    function setLanguage(language) {
-      const selectedLanguage = language === "ru" ? "ru" : "en";
-      document.documentElement.lang = selectedLanguage;
-      calculators.setAttribute("aria-label", selectedLanguage === "ru" ? "Калькуляторы" : "Calculators");
-      document.querySelectorAll("[data-en][data-ru]").forEach(element => {
-        element.textContent = element.dataset[selectedLanguage];
-      });
-      languageSelect.setAttribute("aria-label", selectedLanguage === "ru" ? "Язык" : "Language");
-    }
-    languageSelect.addEventListener("change", () => setLanguage(languageSelect.value));
-    setLanguage(languageSelect.value);
-  </script>
 </body>
 </html>

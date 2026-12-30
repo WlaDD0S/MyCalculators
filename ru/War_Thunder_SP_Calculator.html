@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title data-i18n="pageTitle">Калькулятор SP War Thunder (датамайн)</title>
+<style>
+  :root { color-scheme: dark; --bg: #1e1e1e; --panel: #262626; --panel-soft: #303030; --line: #3a3a3a; --muted: #a3a3a3; --text: #f0f0f0; --purple: #a7a7a7; --teal: #72d6bd; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); max-width: 1800px; min-height: 100vh; margin: 0 auto; }
+  .app-header { background: var(--panel); border-bottom: 1px solid var(--line); }
+  .topbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; max-width: 1800px; margin: 0 auto; padding: 14px 16px; }
+  .brand { min-width: 210px; }
+  .brand p { margin: 0 0 2px; color: var(--muted); font-size: 11px; letter-spacing: .07em; }
+  .brand h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+  .header-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+  .header-field { display: grid; gap: 4px; min-width: 110px; }
+  .header-label, .sidebar-label { color: var(--muted); font-size: 10px; letter-spacing: .06em; }
+  .header-field input, .header-field select { min-width: 110px; }
+  .language-link { display: inline-block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; font-size: 13px; }
+  .language-link:hover { background: #303030; }
+  .br-controls { display: flex; align-items: end; gap: 8px; }
+  .br-control { min-width: 235px; }
+  .br-slider { width: 100%; accent-color: var(--teal); }
+  .br-slider-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #matchBrValue { color: var(--teal); font-weight: 800; font-size: 13px; }
+  .br-slider input { display: block; width: 100%; margin: 7px 0 2px; }
+  .br-slider-ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
+  .btn-primary { display: block; text-align: center; background: #383838; color: #fff; padding: 10px 14px; border: 1px solid #555; border-radius: 6px; cursor: pointer; font-weight: 650; font-size: 13px; }
+  .btn-primary:hover { background: #454545; }
+  label.fld { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  select, input[type="text"], input[type="number"] { width: 100%; min-width: 0; background: #202020; border: 1px solid var(--line); color: var(--text); padding: 10px 12px; border-radius: 6px; font: inherit; font-size: 13px; }
+  select option:disabled { color: #64748b; }
+  button { font: inherit; }
+  .btn-sec { background: #303030; color: var(--text); border: 1px solid #4a4a4a; padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  .btn-sec:hover { background: #3b3b3b; }
+  .btn-sec:disabled { opacity: .45; cursor: not-allowed; }
+  .app-main { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1800px; margin: 0 auto; padding: 16px; }
+  .card { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .aircraft-sidebar { position: sticky; top: 16px; display: grid; gap: 12px; }
+  .sidebar-title, .result-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; font-size: 16px; }
+  .collapse-btn { flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; background: #303030; color: var(--text); border: 1px solid #4a4a4a; border-radius: 5px; cursor: pointer; font-size: 18px; line-height: 1; }
+  .collapse-btn:hover { background: #3b3b3b; }
+  .sidebar-field { display: grid; gap: 5px; }
+  .aircraft-list { display: grid; gap: 6px; max-height: min(68vh, 760px); overflow-y: auto; }
+  .aircraft-item { width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 8px; padding: 10px; text-align: left; background: #202020; color: var(--text); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .aircraft-item:hover { border-color: #777; background: #292929; }
+  .aircraft-item[aria-selected="true"] { border-color: var(--teal); background: #26332f; box-shadow: inset 0 0 0 1px rgba(114,214,189,.16); }
+  .aircraft-name { min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+  .aircraft-flag { flex: 0 0 20px; width: 20px; height: 15px; object-fit: cover; border: 1px solid rgba(255,255,255,.25); border-radius: 2px; }
+  .aircraft-icon { width: 30px; height: 30px; object-fit: contain; }
+  .aircraft-name-text { min-width: 0; overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; }
+  .aircraft-item-details { display: grid; gap: 4px; min-width: 0; }
+  .aircraft-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; }
+  .aircraft-empty { padding: 12px 4px; color: var(--muted); text-align: center; font-size: 12px; }
+  .app-main.sidebar-collapsed { grid-template-columns: 54px minmax(0, 1fr); }
+  .app-main.results-collapsed .result-card { width: 54px; padding: 10px; }
+  .app-main.results-collapsed .result-title { justify-content: center; }
+  .app-main.results-collapsed .result-title .eyebrow { display: none; }
+  .app-main.sidebar-collapsed .aircraft-sidebar { padding: 10px; }
+  .app-main.sidebar-collapsed .sidebar-content { display: none; }
+  .app-main.sidebar-collapsed .sidebar-title { justify-content: center; }
+  .app-main.sidebar-collapsed .sidebar-title-text { display: none; }
+  .main-content { display: grid; gap: 16px; min-width: 0; }
+  .aircraft-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: center; }
+  .aircraft-identity { min-width: 0; }
+  .unit-header { display: flex; align-items: center; gap: 12px; margin-top: 7px; }
+  .unit-img { width: 110px; height: 56px; object-fit: contain; background: #202020; border: 1px solid var(--line); border-radius: 6px; }
+  .preset-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 10px; letter-spacing: .06em; }
+  .preset-row { display: grid; grid-template-columns: minmax(120px, 1fr) auto auto auto; gap: 6px; }
+  .preset-row select { font-weight: 650; }
+  .armory { padding: 13px 14px 14px; }
+  .armory-heading, .slot-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .eyebrow { color: #c2c2c2; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+  .eyebrow::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; transform: skew(-18deg); background: #aaa; vertical-align: 1px; }
+  .slots { display: grid; grid-template-columns: repeat(var(--slot-count, 1), minmax(0, 1fr)); gap: 6px; margin-top: 8px; padding-bottom: 2px; }
+  .pylon-card { min-width: 0; min-height: 98px; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 5px; background: #202020; border: 1px solid #3a3a3a; border-radius: 6px; color: var(--text); cursor: pointer; text-align: left; }
+  .pylon-card:hover { border-color: #888; background: #292929; }
+  .pylon-card.active { border-color: var(--teal); box-shadow: inset 0 0 0 1px rgba(114,214,189,.22); }
+  .pylon-number { color: #aaa; font-size: 10px; }
+  .pylon-icon { width: 35px; height: 35px; display: grid; place-items: center; align-self: center; }
+  .weapon-game-icon { width: 32px; height: 32px; object-fit: contain; }
+  .pylon-name { display: -webkit-box; min-height: 25px; overflow: hidden; color: #cbd5e8; font-size: 10px; font-weight: 700; line-height: 1.15; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .loadout-summary { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .loadout-mass { color: #e3e7f7; font-weight: 800; font-family: ui-monospace, monospace; }
+  .armory-divider { border: 0; border-top: 1px solid var(--line); margin: 13px 0 11px; }
+  .slot-heading { justify-content: flex-start; }
+  .weapon-controls { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(130px, .85fr) minmax(140px, .9fr) auto; gap: 8px; margin: 9px 0 14px; }
+  .weapon-controls button { white-space: nowrap; }
+  .weapon-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .weapon-table { width: 100%; border-collapse: collapse; min-width: 540px; font-size: 12px; }
+  .weapon-table th { padding: 9px 10px; background: #303030; color: #c0c0c0; text-align: left; font-size: 10px; letter-spacing: .06em; }
+  .weapon-table th.weapon-mass, .weapon-table td.weapon-mass { width: 100px; text-align: right; }
+  .weapon-table td { padding: 8px 10px; border-top: 1px solid #393939; }
+  .weapon-table tr { background: #242424; }
+  .weapon-table tr[tabindex="0"] { cursor: pointer; }
+  .weapon-table tr[tabindex="0"]:hover, .weapon-table tr[tabindex="0"]:focus { background: #303030; outline: none; }
+  .weapon-table tr.equipped { color: var(--teal); background: #26332f; }
+  .weapon-table tr.equipped .weapon-name::before { content: "✓"; margin-right: 8px; color: var(--teal); }
+  .weapon-kind { color: #aaa; }
+  .weapon-mass { color: #d3def0; font-family: ui-monospace, monospace; white-space: nowrap; }
+  .empty-weapons { padding: 16px; color: var(--muted); text-align: center; font-size: 12px; }
+  .results-column { display: grid; gap: 16px; min-width: 0; }
+  .result-card { position: sticky; top: 16px; }
+  .result-title .eyebrow { flex: 1; }
+  .result-content { display: grid; gap: 12px; margin-top: 14px; }
+  .results-column .preset-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .results-column .preset-row select { grid-column: 1 / -1; }
+  .results-column .preset-row .btn-sec { padding: 8px 5px; font-size: 10px; white-space: nowrap; }
+  .result-card.is-collapsed .result-content { display: none; }
+  .result-card.is-collapsed { padding-bottom: 10px; }
+  #breakdown { display: grid; gap: 7px; font-size: 12px; color: #ccc; line-height: 1.5; }
+  .breakdown-line { min-width: 0; }
+  .breakdown-heading { color: #f0f0f0; font-weight: 700; }
+  .breakdown-details { display: grid; gap: 2px; padding-left: 10px; color: #aeb8c6; }
+  .breakdown-detail { overflow-wrap: anywhere; }
+  .sp-box { display: flex; justify-content: flex-end; align-items: center; gap: 10px; background: #202020; border: 1px solid #4a4a4a; border-radius: 6px; padding: 12px; }
+  .sp-val { font-size: 32px; font-weight: 800; color: #fff; white-space: nowrap; }
+  #statusMsg { max-width: 1800px; margin: 0 auto; padding: 7px 16px 0; font-size: 12px; color: #70d7b0; }
+  @media (min-width: 1450px) {
+    .app-main { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+    .app-main.sidebar-collapsed { grid-template-columns: 54px minmax(0, 1fr) 340px; }
+    .app-main.results-collapsed { grid-template-columns: 300px minmax(0, 1fr) 54px; }
+    .app-main.sidebar-collapsed.results-collapsed { grid-template-columns: 54px minmax(0, 1fr) 54px; }
+    .results-column { grid-column: auto; }
+  }
+  @media (min-width: 1200px) and (max-width: 1449px) {
+    .app-main { grid-template-columns: 220px minmax(0, 1fr) 300px; }
+    .app-main.sidebar-collapsed { grid-template-columns: 54px minmax(0, 1fr) 300px; }
+    .app-main.results-collapsed { grid-template-columns: 220px minmax(0, 1fr) 54px; }
+    .app-main.sidebar-collapsed.results-collapsed { grid-template-columns: 54px minmax(0, 1fr) 54px; }
+    .results-column { grid-column: auto; }
+    .result-card { position: sticky; top: 16px; }
+  }
+  @media (max-width: 1199px) {
+    .results-column { grid-column: 2; }
+    .result-card { position: static; }
+    .app-main.results-collapsed .result-card { justify-self: start; }
+  }
+  @media (max-width: 950px) {
+    .topbar-inner { align-items: flex-start; flex-direction: column; gap: 12px; }
+    .header-controls { width: 100%; }
+    .app-main { grid-template-columns: 220px minmax(0, 1fr); }
+    .app-main.sidebar-collapsed { grid-template-columns: 54px minmax(0, 1fr); }
+    .preset-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+    .results-column { grid-column: 2; }
+    .weapon-controls { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 650px) {
+    .app-main { grid-template-columns: 1fr; padding: 10px; }
+    .app-main.sidebar-collapsed { grid-template-columns: 1fr; }
+    .app-main.sidebar-collapsed .sidebar-title { justify-content: space-between; }
+    .app-main.sidebar-collapsed .sidebar-title-text { display: inline; }
+    .aircraft-sidebar { position: static; }
+    .app-main.sidebar-collapsed .aircraft-sidebar { padding: 10px 12px; }
+    .results-column { grid-column: 1; }
+    .app-main.results-collapsed .result-card { justify-self: start; }
+    .header-controls { display: grid; grid-template-columns: 1fr 1fr; }
+    .refresh-control, .br-controls { grid-column: 1 / -1; }
+    .br-controls { width: 100%; }
+    .br-control { flex: 1; min-width: 0; }
+    .header-field input, .header-field select { min-width: 0; }
+    .brand h1 { font-size: 21px; }
+    .card { padding: 12px; }
+    .slots { overflow-x: auto; grid-template-columns: repeat(var(--slot-count, 1), minmax(52px, 1fr)); }
+    .armory-heading { align-items: flex-start; }
+    .loadout-summary { font-size: 11px; }
+    .preset-row { grid-template-columns: 1fr 1fr; }
+    .preset-row select { grid-column: 1 / -1; }
+    .preset-row .btn-sec { padding: 8px 6px; }
+    .weapon-controls { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 390px) {
+    .header-controls { grid-template-columns: 1fr; }
+    .refresh-control, .br-controls { grid-column: 1; }
+    .preset-row { grid-template-columns: 1fr; }
+    .preset-row select { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="topbar-inner">
+    <div class="brand">
+      <p data-i18n="productTagline">WAR THUNDER · НАЗЕМНЫЕ РБ</p>
+      <h1 data-i18n="appTitle">Калькулятор SP</h1>
+    </div>
+    <div class="header-controls">
+      <div class="br-controls">
+        <div class="header-field br-control">
+          <div class="br-slider-label">
+            <label class="header-label" for="matchBr" data-i18n="brDifference">РАЗНИЦА БР</label>
+            <output id="matchBrValue" for="matchBr">+0.0</output>
+          </div>
+          <div class="br-slider">
+            <input type="range" id="matchBr" min="0" max="0" step="1" value="0" aria-label="Разница БР техники" data-i18n-aria="brDifferenceAria">
+            <div class="br-slider-ticks" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+      <div class="header-field">
+        <span class="header-label" data-i18n="languageLabel">ЯЗЫК</span>
+        <a class="language-link" href="../en/War_Thunder_SP_Calculator.html" lang="en">English</a>
+      </div>
+      <div class="refresh-control">
+        <span class="header-label" data-i18n="dataLabel">ДАННЫЕ</span>
+        <button id="refreshDataBtn" class="btn-primary" type="button" data-i18n="refreshData">ОБНОВИТЬ С GITHUB</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div id="statusMsg" data-i18n="connecting">Подключение к GitHub Datamine...</div>
+
+<main class="app-main">
+  <aside class="card aircraft-sidebar">
+    <h2 class="sidebar-title">
+      <span class="sidebar-title-text" data-i18n="aircraft">Техника</span>
+      <button id="aircraftSidebarToggle" class="collapse-btn" type="button" aria-label="Свернуть список техники" aria-expanded="true" title="Свернуть список техники" data-i18n-aria="collapseAircraft" data-i18n-title="collapseAircraft">‹</button>
+    </h2>
+    <div class="sidebar-content">
+      <label class="sidebar-field">
+        <span class="sidebar-label" data-i18n="searchAircraft">ПОИСК ТЕХНИКИ</span>
+        <input type="text" id="searchBox" placeholder="Название или ID" data-i18n-placeholder="searchPlaceholder">
+      </label>
+      <select id="aircraftSelect" hidden aria-hidden="true" tabindex="-1"></select>
+      <div id="aircraftList" class="aircraft-list" role="listbox" aria-label="Список техники" data-i18n-aria="aircraftListAria"></div>
+    </div>
+  </aside>
+
+  <section class="main-content">
+    <section class="card aircraft-bar">
+      <div class="aircraft-identity">
+        <span class="header-label" data-i18n="aircraft">ТЕХНИКА</span>
+        <div id="unitHeader" class="unit-header" style="display:none;">
+          <img id="unitThumb" class="unit-img" alt="" hidden>
+          <div>
+            <div id="unitTitle" style="font-weight:700; font-size:16px;"></div>
+            <div id="unitMeta" style="font-size:12px; color:#b0b0b0;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card armory">
+      <div class="armory-heading">
+        <strong class="eyebrow" data-i18n="hardpoints">ТОЧКИ ПОДВЕСКИ</strong>
+      </div>
+        <div id="slotsContainer" class="slots" aria-label="Точки подвески" data-i18n-aria="hardpoints"></div>
+      <div class="loadout-summary">
+        <span id="loadoutLabel" data-i18n="customLoadout">Набор · Свой набор</span>
+        <span class="loadout-mass" id="loadoutMass">0 кг / масса макс. не указана</span>
+      </div>
+      <hr class="armory-divider">
+      <div class="slot-heading"><strong id="activeSlotTitle" class="eyebrow" data-i18n="hardpoint">ТОЧКА ПОДВЕСКИ</strong></div>
+      <div class="weapon-controls">
+        <input id="weaponSearch" type="text" placeholder="Поиск вооружения" aria-label="Поиск вооружения" data-i18n-placeholder="searchWeapons" data-i18n-aria="searchWeapons">
+        <select id="weaponType" aria-label="Тип вооружения" data-i18n-aria="weaponType">
+          <option value="all" data-i18n="allTypes">Все типы</option>
+          <option value="aam" data-i18n="aamPlural">Ракеты «воздух-воздух»</option>
+          <option value="agm" data-i18n="agmPlural">Ракеты «воздух-поверхность»</option>
+          <option value="bomb" data-i18n="bombPlural">Бомбы</option>
+          <option value="rocket" data-i18n="rocketPlural">НАР</option>
+          <option value="tank" data-i18n="tankPlural">Подвесные баки</option>
+          <option value="equipment" data-i18n="equipment">Оборудование</option>
+          <option value="other" data-i18n="other">Другое</option>
+        </select>
+        <select id="weaponSort" aria-label="Сортировка вооружения" data-i18n-aria="weaponSort">
+          <option value="name" data-i18n="sortByName">Сортировка: по названию</option>
+          <option value="mass-asc" data-i18n="sortMassAsc">Сортировка: масса ↑</option>
+          <option value="mass-desc" data-i18n="sortMassDesc">Сортировка: масса ↓</option>
+        </select>
+        <button id="clearSlotBtn" class="btn-sec" data-i18n="clearHardpoint">ОЧИСТИТЬ ТОЧКУ</button>
+      </div>
+      <div class="weapon-table-wrap">
+        <table class="weapon-table">
+          <thead><tr><th data-i18n="weapon">ВООРУЖЕНИЕ</th><th data-i18n="type">ТИП</th><th class="weapon-mass" data-i18n="mass">МАССА</th></tr></thead>
+          <tbody id="weaponList"></tbody>
+        </table>
+        <div id="emptyWeapons" class="empty-weapons" hidden data-i18n="noWeapons">Для этой точки подвески нет доступных вариантов.</div>
+      </div>
+    </section>
+  </section>
+
+  <aside class="results-column">
+    <section class="card result-card">
+      <h2 class="result-title">
+        <strong class="eyebrow" data-i18n="spCalculation">РАСЧЁТ ОЧКОВ ВОЗРОЖДЕНИЯ</strong>
+        <button id="resultPanelToggle" class="collapse-btn" type="button" aria-label="Свернуть панель расчёта" aria-expanded="true" title="Свернуть панель расчёта" data-i18n-aria="collapseResults" data-i18n-title="collapseResults">‹</button>
+      </h2>
+      <div id="resultPanelContent" class="result-content">
+        <div>
+          <span class="preset-label" data-i18n="weaponPreset">ПРЕСЕТ ВООРУЖЕНИЯ</span>
+          <div class="preset-row">
+            <select id="presetSelect" aria-label="Набор вооружения" data-i18n-aria="presetSelectAria">
+              <option value="custom" data-i18n="customPreset">Свой набор</option>
+            </select>
+            <button id="savePresetBtn" class="btn-sec" type="button" data-i18n="save">СОХРАНИТЬ</button>
+            <button id="deletePresetBtn" class="btn-sec" type="button" aria-label="Удалить выбранный сохранённый набор" title="Удалить выбранный сохранённый набор" data-i18n-aria="deleteSavedPreset" data-i18n-title="deleteSavedPreset" disabled data-i18n="delete">УДАЛИТЬ</button>
+            <button id="resetBtn" class="btn-sec" type="button" data-i18n="clearAll">ОЧИСТИТЬ ВСЁ</button>
+          </div>
+        </div>
+        <div id="breakdown" data-i18n="waitingDatamine">Ожидание загрузки датамайна...</div>
+        <div class="sp-box">
+          <div class="sp-val"><span id="totalSp">0</span> SP</div>
+        </div>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script>
+// WtCalc — War Thunder SP Calculator
+// Copyright (c) 2025-2026 WlaDD0S
+// SPDX-License-Identifier: MIT
+//
+// Data on vehicles and weaponry is sourced from the War Thunder datamine:
+// https://github.com/gszabi99/War-Thunder-Datamine
+// Rights to the original data belong to Gaijin Entertainment and the author of the datamine.
+
+const BASE_SP = 450;
+const BR_TABLE = [1.0,1.3,1.7,2.0,2.3,2.7,3.0,3.3,3.7,4.0,4.3,4.7,5.0,5.3,5.7,6.0,6.3,6.7,7.0,7.3,7.7,8.0,8.3,8.7,9.0,9.3,9.7,10.0,10.3,10.7,11.0,11.3,11.7,12.0,12.3,12.7,13.0,13.3,13.7,14.0];
+
+
+const MUL = {
+  Common: {
+    bomb: [[200, 1.03], [2000, 1.37]],
+    napalm: [[200, 1.03], [2000, 1.1]],
+    guidedBomb: [[500, 1.2], [2000, 1.4]],
+    atgm: { default: 1.4, infraRed: 1.8, infraRedWithMITL: 1.9, optic: 1.66, opticWithMITL: 1.8, arm: 1.4, armWideRange: 1.54 },
+    guidedBombVis: { laserGNSS: 1.1, infraRed: 1.3, infraRedWithMITL: 1.4, optic: 1.1, opticWithMITL: 1.2 },
+    aam: { default: 1.1, saclos: 1.1, arh: 1.37 }
+  },
+  exp_helicopter: {
+    atgm: { default: 1.8, infraRed: 2.1, infraRedWithMITL: 2.2, optic: 2.1, opticWithMITL: 2.2, arm: 1.4, armWideRange: 1.54 },
+    aam: { default: 1.0, saclos: 1.68, arh: 1.68 }
+  }
+};
+
+const DB = {};
+const LOCALE = { units: {}, weapons: {} };
+const UI_TEXT = {
+  Russian: {
+    pageTitle: "Калькулятор SP War Thunder (датамайн)", productTagline: "WAR THUNDER · НАЗЕМНЫЕ РБ",
+    appTitle: "Калькулятор SP", brDifference: "РАЗНИЦА БР",
+    brDifferenceAria: "Разница БР техники", languageLabel: "ЯЗЫК", dataLabel: "ДАННЫЕ",
+    refreshData: "ОБНОВИТЬ С GITHUB", connecting: "Подключение к GitHub Datamine...",
+    aircraft: "Техника", aircraftListAria: "Список техники", presetSelectAria: "Набор вооружения",
+    collapseAircraft: "Свернуть список техники", expandAircraft: "Развернуть список техники",
+    searchAircraft: "ПОИСК ТЕХНИКИ", searchPlaceholder: "Название или ID", hardpoints: "ТОЧКИ ПОДВЕСКИ",
+    hardpoint: "ТОЧКА ПОДВЕСКИ", customLoadout: "Набор · Свой набор", searchWeapons: "Поиск вооружения",
+    weaponType: "Тип вооружения", allTypes: "Все типы", aamPlural: "Ракеты «воздух-воздух»",
+    agmPlural: "Ракеты «воздух-поверхность»", bombPlural: "Бомбы", rocketPlural: "НАР",
+    tankPlural: "Подвесные баки", equipment: "Оборудование", other: "Другое",
+    weaponSort: "Сортировка вооружения", sortByName: "Сортировка: по названию",
+    sortMassAsc: "Сортировка: масса ↑", sortMassDesc: "Сортировка: масса ↓",
+    clearHardpoint: "ОЧИСТИТЬ ТОЧКУ", weapon: "ВООРУЖЕНИЕ", type: "ТИП", mass: "МАССА",
+    noWeapons: "Для этой точки подвески нет доступных вариантов.", spCalculation: "РАСЧЁТ ОЧКОВ ВОЗРОЖДЕНИЯ",
+    collapseResults: "Свернуть панель расчёта", expandResults: "Развернуть панель расчёта",
+    weaponPreset: "ПРЕСЕТ ВООРУЖЕНИЯ", customPreset: "Свой набор", save: "СОХРАНИТЬ",
+    delete: "УДАЛИТЬ", deleteSavedPreset: "Удалить выбранный сохранённый набор", clearAll: "ОЧИСТИТЬ ВСЁ",
+    waitingDatamine: "Ожидание загрузки датамайна...", empty: "Пусто", pylon: "Пилон",
+    noCustomLoadout: "Без кастомных подвесов", defaultPreset: "По умолчанию",
+    aircraftClass: "Класс", baseBr: "Базовый БР ТРБ", br: "БР", flag: "Флаг",
+    fighter: "Истребитель", assault: "Штурмовик", bomber: "Бомбардировщик",
+    helicopter: "Вертолёт", interceptor: "Перехватчик", strike_fighter: "Ударный истребитель",
+    aircraftNotFound: "Техника не найдена", shownOf: "Показано {shown} из {total}. Уточните поиск.",
+    noMassFromDatamine: "Масса этого варианта отсутствует в выбранных данных датамайна.",
+    massNotAvailable: "Масса не указана в датамайне", massPartial: " + масса части подвесов неизвестна",
+    massTooltip: "Масса рассчитывается только там, где она есть в данных датамайна. Максимальная масса самолёта в этих файлах не указана.",
+    savedPresets: "Мои наборы", standardPresets: "Стандартные наборы", loadout: "Набор",
+    savePresetPrompt: "Название набора вооружения:", enterPresetName: "Укажите название набора.",
+    presetNotFound: "Не удалось найти выбранный набор.", deletePresetConfirm: "Удалить сохранённый набор «{name}»?",
+    presetSaved: "Набор «{name}» сохранён для {aircraft}.",
+    presetDeleted: "Набор «{name}» удалён. Текущие подвесы оставлены без изменений.",
+    loadingList: "Загрузка списка техники (~34 МБ при первом запуске) и локализации с GitHub...",
+    foundAircraft: "Найдено машин: {count}. Загружаю выбранный самолёт...",
+    githubLoadError: "Ошибка загрузки с GitHub: {error}", githubLoadingAircraft: "Загрузка данных {aircraft} с GitHub...",
+    loadedAircraft: "Загружено: {aircraft} | штатных наборов: {count}",
+    aircraftLoadError: "Ошибка загрузки {id}: {error}", emptyWpcost: "Список воздушной техники в wpcost.blkx пуст.",
+    breakdownBr: "БР: {unitBr} → {battleBr} · База ТРБ: {base} SP · Множитель: x{multiplier}",
+    loadoutEffects: "Почему подвесы влияют на стоимость возрождения:",
+    noLoadoutEffect: "Подвесы не повышают множитель стоимости возрождения.",
+    aam: "УРВВ", agm: "УРВП/ПРР", bombsRockets: "Бомбы/НАР",
+    napalm: "Зажигательное вооружение", guidedBombs: "Управляемые бомбы",
+    bomb: "Бомба", rocketCategory: "НАР", aamCategory: "Ракета «воздух-воздух»",
+    agmCategory: "Ракета «воздух-поверхность»", tank: "Подвесной бак",
+    mixed: "Смешанное вооружение", kilogram: "кг", defaultLoadout: "Свой набор",
+    cacheUnavailable: "Кэш недоступен: {error}", cacheReadError: "Ошибка чтения кэша.",
+    cacheWriteError: "Ошибка записи кэша.", cacheWriteAborted: "Запись кэша отменена.",
+    cacheSaveError: "Не удалось сохранить кэш: {error}", presetDataInvalid: "Список наборов имеет неверный формат.",
+    readPresetsError: "Ошибка чтения сохранённых наборов: {error}",
+    savePresetError: "Ошибка сохранения набора: {error}"
+  },
+  English: {
+    pageTitle: "War Thunder SP Calculator (Datamine)", productTagline: "WAR THUNDER · GROUND RB",
+    appTitle: "SP Calculator", brDifference: "BR DIFFERENCE",
+    brDifferenceAria: "Vehicle BR difference", languageLabel: "LANGUAGE", dataLabel: "DATA",
+    refreshData: "REFRESH FROM GITHUB", connecting: "Connecting to GitHub Datamine...",
+    aircraft: "Aircraft", aircraftListAria: "Aircraft list", presetSelectAria: "Weapon preset",
+    collapseAircraft: "Collapse aircraft list", expandAircraft: "Expand aircraft list",
+    searchAircraft: "SEARCH AIRCRAFT", searchPlaceholder: "Name or ID", hardpoints: "HARDPOINTS",
+    hardpoint: "HARDPOINT", customLoadout: "Loadout · Custom", searchWeapons: "Search weapons",
+    weaponType: "Weapon type", allTypes: "All types", aamPlural: "Air-to-air missiles",
+    agmPlural: "Air-to-surface missiles", bombPlural: "Bombs", rocketPlural: "Rockets",
+    tankPlural: "Drop tanks", equipment: "Equipment", other: "Other",
+    weaponSort: "Sort weapons", sortByName: "Sort: name", sortMassAsc: "Sort: mass ↑",
+    sortMassDesc: "Sort: mass ↓", clearHardpoint: "CLEAR HARDPOINT", weapon: "WEAPON",
+    type: "TYPE", mass: "MASS", noWeapons: "No available options for this hardpoint.",
+    spCalculation: "SP COST CALCULATION", collapseResults: "Collapse calculation panel",
+    expandResults: "Expand calculation panel", weaponPreset: "WEAPON PRESET", customPreset: "Custom",
+    save: "SAVE", delete: "DELETE", deleteSavedPreset: "Delete selected saved preset",
+    clearAll: "CLEAR ALL", waitingDatamine: "Waiting for datamine to load...", empty: "Empty",
+    pylon: "Pylon", noCustomLoadout: "No custom loadouts", defaultPreset: "Default",
+    aircraftClass: "Class", baseBr: "Base Ground RB BR", br: "BR", flag: "Flag",
+    fighter: "Fighter", assault: "Strike aircraft", bomber: "Bomber", helicopter: "Helicopter",
+    interceptor: "Interceptor", strike_fighter: "Strike fighter",
+    aircraftNotFound: "No aircraft found", shownOf: "Showing {shown} of {total}. Refine your search.",
+    noMassFromDatamine: "Mass for this option is not available in the selected datamine files.",
+    savedPresets: "My presets", standardPresets: "Standard presets", loadout: "Loadout",
+    savePresetPrompt: "Weapon preset name:", enterPresetName: "Enter a preset name.",
+    presetNotFound: "Could not find the selected preset.", deletePresetConfirm: "Delete saved preset “{name}”?",
+    presetSaved: "Preset “{name}” saved for {aircraft}.",
+    presetDeleted: "Preset “{name}” deleted. Current loadout was left unchanged.",
+    loadingList: "Loading aircraft list (~34 MB on first run) and localization from GitHub...",
+    foundAircraft: "Found {count} aircraft. Loading selected aircraft...",
+    githubLoadError: "GitHub load error: {error}", githubLoadingAircraft: "Loading {aircraft} data from GitHub...",
+    loadedAircraft: "Loaded: {aircraft} | standard presets: {count}",
+    aircraftLoadError: "Error loading {id}: {error}", emptyWpcost: "The aircraft list in wpcost.blkx is empty.",
+    breakdownBr: "BR: {unitBr} → {battleBr} · Ground RB base: {base} SP · Multiplier: x{multiplier}",
+    loadoutEffects: "Why the loadout affects spawn cost:",
+    noLoadoutEffect: "The loadout does not increase the spawn cost multiplier.",
+    aam: "AAM", agm: "AGM/ARM", bombsRockets: "Bombs/rockets",
+    napalm: "Incendiary weapons", guidedBombs: "Guided bombs",
+    bomb: "Bomb", rocketCategory: "Rocket", aamCategory: "Air-to-air missile",
+    agmCategory: "Air-to-surface missile", tank: "Drop tank",
+    mixed: "Mixed armament", kilogram: "kg", defaultLoadout: "Custom",
+    cacheUnavailable: "Cache unavailable: {error}", cacheReadError: "Cache read error.",
+    cacheWriteError: "Cache write error.", cacheWriteAborted: "Cache write was aborted.",
+    cacheSaveError: "Could not save cache: {error}", presetDataInvalid: "Invalid preset list format.",
+    readPresetsError: "Error reading saved presets: {error}",
+    savePresetError: "Error saving preset: {error}"
+  }
+};
+const PAGE_LANGUAGE = "Russian";
+let currentLanguage = PAGE_LANGUAGE;
+let activeSlotIdx = null;
+const SAVED_PRESET_PREFIX = "wt-sp-calc-presets:";
+const UNIT_PREFIX_ICON_CHARS = new Set(["▂", "▃", "▄", "▅", "▇", "␗", "☢", "◔", "▀", "◄", "◈", "◊", "◘", "◌", "◢", "◍", "◥", "␙", "◐", "◗", "○", "◆", "␠", "⋠", "◡", "◉", "\uF059"]);
+const COUNTRY_FLAGS = {
+  country_usa: { name: "United States", code: "us" },
+  country_germany: { name: "Germany", code: "de" },
+  country_ussr: { name: "Soviet Union", code: "su", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#c8102e"/><path d="m6 2 1.1 2.2 2.4.3-1.8 1.7.4 2.4L6 7.5 3.9 8.6l.4-2.4L2.5 4.5l2.4-.3z" fill="#ffdf00"/><path d="M11 5.2h4v1.1h-4zM12.5 6.1h1v4.2h-1zM12 9.8l-1.8 2.1M14 9.8l1.8 2.1" fill="none" stroke="#ffdf00" stroke-width=".8"/></svg>' },
+  country_britain: { name: "United Kingdom", code: "gb" },
+  country_japan: { name: "Japan", code: "jp" },
+  country_china: { name: "China", code: "cn" },
+  country_italy: { name: "Italy", code: "it" },
+  country_france: { name: "France", code: "fr" },
+  country_sweden: { name: "Sweden", code: "se" },
+  country_israel: { name: "Israel", code: "il" }
+};
+const OPERATOR_COUNTRY_CODES = {
+  afghanistan: "af", algeria: "dz", angola: "ao", argentina: "ar", armenia: "am", australia: "au",
+  azerbaijan: "az", bangladesh: "bd", belarus: "by", bolivia: "bo", brazil: "br", bulgaria: "bg",
+  canada: "ca", chile: "cl", china: "cn", colombia: "co", cuba: "cu", czech: "cz", czechia: "cz",
+  denmark: "dk", ecuador: "ec", egypt: "eg", ethiopia: "et", finland: "fi", georgia: "ge",
+  greece: "gr", hungary: "hu", india: "in", indonesia: "id", iran: "ir", iraq: "iq",
+  israel: "il", jordan: "jo", kazakhstan: "kz", laos: "la", libya: "ly", malaysia: "my",
+  mexico: "mx", mongolia: "mn", mozambique: "mz", myanmar: "mm", netherlands: "nl", nicaragua: "ni",
+  nigeria: "ng", "north-korea": "kp", north_korea: "kp", norway: "no", pakistan: "pk", peru: "pe",
+  philippines: "ph", poland: "pl", portugal: "pt", romania: "ro", russia: "ru", saudi: "sa",
+  serbia: "rs", singapore: "sg", slovakia: "sk", somalia: "so", south_africa: "za", south_korea: "kr",
+  spain: "es", sudan: "sd", sweden: "se", switzerland: "ch", syria: "sy", thailand: "th",
+  turkey: "tr", uganda: "ug", ukraine: "ua", united_arab_emirates: "ae", uruguay: "uy",
+  venezuela: "ve", vietnam: "vn", yemen: "ye", yugoslavia: "rs"
+};
+const OPERATOR_COUNTRY_NAMES = {
+  af: "Afghanistan", ae: "United Arab Emirates", am: "Armenia", ao: "Angola", ar: "Argentina", au: "Australia",
+  az: "Azerbaijan", bd: "Bangladesh", bg: "Bulgaria", bo: "Bolivia", br: "Brazil", by: "Belarus",
+  ca: "Canada", ch: "Switzerland", cl: "Chile", cn: "China", co: "Colombia", cu: "Cuba", cz: "Czechia",
+  de: "Germany", dk: "Denmark", dz: "Algeria", ec: "Ecuador", eg: "Egypt", es: "Spain",
+  et: "Ethiopia", fi: "Finland", gb: "United Kingdom", ge: "Georgia", gr: "Greece", hu: "Hungary",
+  id: "Indonesia", il: "Israel", in: "India", ir: "Iran", iq: "Iraq", it: "Italy", jo: "Jordan",
+  jp: "Japan", kp: "North Korea", kr: "South Korea", kz: "Kazakhstan", la: "Laos", ly: "Libya",
+  mn: "Mongolia", mm: "Myanmar", mx: "Mexico", my: "Malaysia", mz: "Mozambique", ng: "Nigeria",
+  ni: "Nicaragua", nl: "Netherlands", no: "Norway", pk: "Pakistan", pe: "Peru", ph: "Philippines",
+  pl: "Poland", pt: "Portugal", ro: "Romania", rs: "Serbia", ru: "Russia", sa: "Saudi Arabia",
+  se: "Sweden", sg: "Singapore", sk: "Slovakia", so: "Somalia", sd: "Sudan", sy: "Syria",
+  th: "Thailand", tr: "Turkey", ua: "Ukraine", ug: "Uganda", uy: "Uruguay", ve: "Venezuela",
+  vn: "Vietnam", ye: "Yemen", za: "South Africa"
+};
+const UNIT_OPERATOR_COUNTRIES = {
+  mig_29m2_egypt: "eg",
+  su_30mk2v_venezuela: "ve",
+  su_30sm: "ru",
+  su_30sm2: "ru"
+};
+const GITHUB_RAW_BASE = "https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/master/";
+const CACHE_DB_NAME = "wt-sp-datamine-cache";
+const CACHE_STORE_NAME = "files";
+const CACHE_MAX_AGE = 12 * 60 * 60 * 1000;
+const REMOTE_REQUEST_LIMIT = 6;
+const REMOTE_TEXT_CACHE = new Map();
+const WEAPON_NAME_OVERRIDES = {
+  b13l_s13of: "С-13ОФ",
+  b8m_s8ko: "С-8КО",
+  mbd2_67u_su_ofab_100_120_x4: "4 × ОФАБ-100/120",
+  su_fab_500m_62t: "ФАБ-500М-62Т",
+  su_fab500sh: "ФАБ-500Ш",
+  su_ofab250: "ОФАБ-250",
+  su_ofab250sh: "ОФАБ-250Ш",
+  su_r_73: "Р-73",
+  su_rbk_500_ao_2_5rtm: "РБК-500 АO-2,5РТМ",
+  su_rbk_500_ptab: "РБК-500 ПТАБ",
+  su_s_24b_rocket: "С-24Б",
+  su_s_25o_rocket: "С-25О",
+  su_s_25of_rocket: "С-25ОФ",
+  su_s_25ofm_rocket: "С-25ОФМ",
+  su_zb_500: "ЗБ-500",
+  su_kab_500kr: "КАБ-500КР",
+  su_kab_500s: "КАБ-500С",
+  su_kh_25ml: "Х-25МЛ",
+  su_kh_29l: "Х-29Л",
+  su_kh_29te: "Х-29ТЕ",
+  su_kh_38ml: "Х-38МЛ",
+  su_kh_38mt: "Х-38МТ",
+  su_kh_58ush: "Х-58УШ",
+  su_9m127: "9М127 «Вихрь»",
+  su_sppu_22: "СППУ-22"
+};
+const WEAPON_SUFFIX_NAMES = { b: "Б", ko: "КО", of: "ОФ", ofm: "ОФМ", kr: "КР", ml: "МЛ", mt: "МТ", te: "ТЕ", ush: "УШ", sh: "Ш", o: "О", l: "Л", m: "М", s: "С" };
+let remoteCacheDbPromise = null;
+let remoteActiveRequests = 0;
+const remoteRequestQueue = [];
+let remoteCacheWarning = "";
+let remoteStaleCacheUsed = false;
+let aircraftLoadSequence = 0;
+
+function t(key, values = {}) {
+  let text = (UI_TEXT[currentLanguage] && UI_TEXT[currentLanguage][key]) || UI_TEXT.Russian[key] || key;
+  Object.entries(values).forEach(([name, value]) => {
+    text = text.replace(new RegExp("\\{" + name + "\\}", "g"), String(value));
+  });
+  return text;
+}
+
+function applyStaticTranslations() {
+  document.documentElement.lang = currentLanguage === "English" ? "en" : "ru";
+  document.querySelectorAll("[data-i18n]").forEach(element => {
+    element.textContent = t(element.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+    element.placeholder = t(element.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(element => {
+    element.setAttribute("aria-label", t(element.dataset.i18nAria));
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(element => {
+    element.title = t(element.dataset.i18nTitle);
+  });
+}
+
+function currentNumberLocale() {
+  return currentLanguage === "English" ? "en-US" : "ru-RU";
+}
+
+function asList(v) { return Array.isArray(v) ? v : (v && typeof v === "object" ? [v] : []); }
+
+function openRemoteCache() {
+  if (!("indexedDB" in window)) return Promise.resolve(null);
+  if (!remoteCacheDbPromise) {
+    remoteCacheDbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(CACHE_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(CACHE_STORE_NAME)) {
+          request.result.createObjectStore(CACHE_STORE_NAME, { keyPath: "url" });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error(currentLanguage === "English" ? "IndexedDB is unavailable." : "IndexedDB недоступна."));
+    });
+  }
+  return remoteCacheDbPromise;
+}
+
+async function readCachedRemoteText(url) {
+  try {
+    const db = await openRemoteCache();
+    if (!db) return null;
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(CACHE_STORE_NAME, "readonly").objectStore(CACHE_STORE_NAME).get(url);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error(t("cacheReadError")));
+    });
+  } catch (error) {
+    remoteCacheWarning = t("cacheUnavailable", { error: error.message });
+    console.warn(remoteCacheWarning, error);
+    return null;
+  }
+}
+
+async function writeCachedRemoteText(url, text) {
+  try {
+    const db = await openRemoteCache();
+    if (!db) return;
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(CACHE_STORE_NAME, "readwrite");
+      transaction.objectStore(CACHE_STORE_NAME).put({ url, text, fetchedAt: Date.now() });
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error(t("cacheWriteError")));
+      transaction.onabort = () => reject(transaction.error || new Error(t("cacheWriteAborted")));
+    });
+  } catch (error) {
+    remoteCacheWarning = t("cacheSaveError", { error: error.message });
+    console.warn(remoteCacheWarning, error);
+  }
+}
+
+async function withRemoteRequestSlot(action) {
+  if (remoteActiveRequests >= REMOTE_REQUEST_LIMIT) {
+    await new Promise(resolve => remoteRequestQueue.push(resolve));
+  }
+  remoteActiveRequests++;
+  try {
+    return await action();
+  } finally {
+    remoteActiveRequests--;
+    const next = remoteRequestQueue.shift();
+    if (next) next();
+  }
+}
+
+function githubRawUrl(path) {
+  return GITHUB_RAW_BASE + path.split("/").map(encodeURIComponent).join("/");
+}
+
+async function fetchGitHubText(path, forceRefresh = false) {
+  const url = githubRawUrl(path);
+  if (!forceRefresh && REMOTE_TEXT_CACHE.has(url)) return REMOTE_TEXT_CACHE.get(url);
+
+  const cached = await readCachedRemoteText(url);
+  if (!forceRefresh && cached && Date.now() - cached.fetchedAt < CACHE_MAX_AGE) {
+    REMOTE_TEXT_CACHE.set(url, cached.text);
+    return cached.text;
+  }
+
+  try {
+    const text = await withRemoteRequestSlot(async () => {
+      const response = await fetch(url, { cache: "no-cache" });
+      if (!response.ok) {
+        const error = new Error(currentLanguage === "English"
+          ? "GitHub returned HTTP " + response.status + " for " + path
+          : "GitHub вернул HTTP " + response.status + " для " + path);
+        error.status = response.status;
+        throw error;
+      }
+      return response.text();
+    });
+    REMOTE_TEXT_CACHE.set(url, text);
+    await writeCachedRemoteText(url, text);
+    return text;
+  } catch (error) {
+    if (cached) {
+      remoteStaleCacheUsed = true;
+      REMOTE_TEXT_CACHE.set(url, cached.text);
+      return cached.text;
+    }
+    throw error;
+  }
+}
+
+function remoteWeaponDefinitionPath(key) {
+  let path = key.replace(/^\/+/, "").replace(/\.blkx?$/i, "");
+  if (/^aces\.vromfs\.bin_u\//i.test(path)) path = path.replace(/^aces\.vromfs\.bin_u\//i, "");
+  if (/^weapons\//i.test(path)) path = "gamedata/" + path;
+  else if (!/^gamedata\/weapons\//i.test(path)) path = "gamedata/weapons/" + path;
+  return "aces.vromfs.bin_u/" + path + ".blkx";
+}
+
+function remoteStatusNote() {
+  if (remoteStaleCacheUsed) return currentLanguage === "English"
+    ? " | using cache: GitHub is unavailable or refresh failed"
+    : " | используется кэш: GitHub недоступен или обновление не удалось";
+  if (remoteCacheWarning) return " | " + remoteCacheWarning;
+  return "";
+}
+
+function parseCsvLocalization(text, targetMap, langColName) {
+  const lines = text.split(/\r?\n/);
+  if (!lines.length) return;
+  const header = lines[0].split(";").map(h => h.replace(/^"|"$/g, "").replace(/[<>]/g, "").trim());
+  let colIdx = header.findIndex(h => h.toLowerCase() === langColName.toLowerCase());
+  if (colIdx < 1) colIdx = 1;
+  for (let i = 1; i < lines.length; i++) {
+    const row = lines[i].split(";");
+    if (row.length <= colIdx) continue;
+    const key = row[0].replace(/^"|"$/g, "").trim();
+    const val = row[colIdx].replace(/^"|"$/g, "").trim();
+    if (key && val) targetMap[key] = val;
+  }
+}
+
+function getWeaponTitle(wKey, optKey, preferShort = false) {
+  const clean = wKey.replace(/^(rocketguns|bombguns|containers|equipment|drop_tank)_/i, "");
+  const localizationKeys = preferShort
+    ? ["weapons/" + clean + "/short", "weapons/" + clean, clean, optKey]
+    : ["weapons/" + clean, "weapons/" + clean + "/short", clean, optKey];
+  for (const c of localizationKeys) {
+    if (LOCALE.weapons[c]) return LOCALE.weapons[c];
+  }
+  const key = clean.toLowerCase().replace(/[-\s]+/g, "_");
+  if (WEAPON_NAME_OVERRIDES[key]) return WEAPON_NAME_OVERRIDES[key];
+  const missileContainer = key.match(/^p_62_2_[lr]_(.+)_x(\d+)$/);
+  if (missileContainer) {
+    return getWeaponTitle("su_" + missileContainer[1], missileContainer[1], true) + " ×" + missileContainer[2];
+  }
+  const vikhrLauncher = key.match(/^(?:vyihr|vyhr)_apu(\d+)$/);
+  if (vikhrLauncher) return "9М127 «Вихрь» (" + vikhrLauncher[1] + " шт.)";
+
+  const rocket = key.match(/^(?:su_)?s_(\d+)([a-z]+)_rocket$/);
+  if (rocket) return "С-" + rocket[1] + (WEAPON_SUFFIX_NAMES[rocket[2]] || rocket[2].toUpperCase());
+  const launcherRocket = key.match(/^(?:b13l|b8m)_s(\d+)([a-z]+)$/);
+  if (launcherRocket) return "С-" + launcherRocket[1] + (WEAPON_SUFFIX_NAMES[launcherRocket[2]] || launcherRocket[2].toUpperCase());
+
+  return clean.replace(/^su_/i, "").replace(/_/g, " ").toUpperCase();
+}
+
+function getWeaponCategory(wKey) {
+  const k = wKey.toLowerCase();
+  if (/^(drop_tank|ptb)/.test(k)) return "tank";
+  if (/^(equipment|containers)/.test(k) || /pod|flir|targeting/.test(k)) return "equipment";
+  if (/r_77|r_27|r_73|r_60|aim_|magic|python|pl_|mica|derby/.test(k)) return "aam";
+  if (/kh_|agm_|vikhr|vyihr|vyhr|9m127|atak|hellfire|tow|maverick|harm|alarm/.test(k)) return "agm";
+  if (/fab|ofab|bomb|kab|gbu|paveway|jdam|zb_|napalm|rbk/.test(k)) return "bomb";
+  if (/s_8|s_13|s_24|s_25|b8m|b13|hydra|ffar|zuni|rocket/.test(k)) return "rocket";
+  return "other";
+}
+
+function getWeaponCategoryLabel(category) {
+  return ({
+    aam: t("aamCategory"),
+    agm: t("agmCategory"),
+    bomb: t("bomb"),
+    rocket: t("rocketCategory"),
+    tank: t("tank"),
+    equipment: t("equipment"),
+    other: t("other"),
+    mixed: t("mixed")
+  })[category] || t("other");
+}
+
+function createWeaponIcon(option) {
+  if (option.id === "none") return document.createElement("span");
+
+  const fallbackIcons = {
+    aam: ["air_to_air_midrange_missile", "air_to_air_missile"],
+    agm: ["agm_missile", "atgm"],
+    bomb: ["bombs_middle"],
+    rocket: ["nar_large"],
+    tank: ["ptb"]
+  };
+  const candidates = [...new Set([...(option.iconCandidates || []), ...(fallbackIcons[option.category] || [])])]
+    .map(name => String(name).replace(/\.(png|svg)$/i, ""))
+    .filter(name => /^[a-z0-9_.-]+$/i.test(name));
+  if (!candidates.length) return document.createElement("span");
+
+  const image = document.createElement("img");
+  image.className = "weapon-game-icon";
+  image.alt = "";
+  image.setAttribute("aria-hidden", "true");
+  let candidateIndex = 0;
+  let extensionIndex = 0;
+  const loadNextIcon = () => {
+    if (candidateIndex >= candidates.length) {
+      image.remove();
+      return;
+    }
+    const extensions = [".png", ".svg"];
+    image.src = githubRawUrl("atlases.vromfs.bin_u/gameuiskin/" + candidates[candidateIndex] + extensions[extensionIndex]);
+    extensionIndex++;
+    if (extensionIndex >= extensions.length) {
+      extensionIndex = 0;
+      candidateIndex++;
+    }
+  };
+  image.addEventListener("error", loadNextIcon);
+  loadNextIcon();
+  return image;
+}
+
+function getStandardPresetLabel(presetName, unitId) {
+  const prefix = unitId.toLowerCase() + "_";
+  const suffix = presetName.toLowerCase().startsWith(prefix) ? presetName.slice(prefix.length) : presetName;
+  if (suffix.toLowerCase() === "default") return t("defaultPreset");
+  return suffix.replace(/_/g, " ").toUpperCase();
+}
+
+function getSavedPresets(unitId) {
+  try {
+    const value = localStorage.getItem(SAVED_PRESET_PREFIX + unitId);
+    if (!value) return [];
+    const presets = JSON.parse(value);
+    if (!Array.isArray(presets)) throw new Error(t("presetDataInvalid"));
+    return presets.filter(preset => preset && typeof preset.id === "string" && typeof preset.name === "string" && Array.isArray(preset.selections));
+  } catch (error) {
+    console.error("Не удалось прочитать сохранённые наборы.", error);
+    document.getElementById("statusMsg").textContent = t("readPresetsError", { error: error.message });
+    return [];
+  }
+}
+
+function storeSavedPresets(unitId, presets) {
+  try {
+    localStorage.setItem(SAVED_PRESET_PREFIX + unitId, JSON.stringify(presets));
+    return true;
+  } catch (error) {
+    console.error("Не удалось сохранить набор.", error);
+    document.getElementById("statusMsg").textContent = t("savePresetError", { error: error.message });
+    return false;
+  }
+}
+
+function getUnitTitle(unitId) {
+  return LOCALE.units[unitId + "_shop"] || LOCALE.units[unitId + "_0"] || unitId;
+}
+
+function getUnitDisplayName(unitId) {
+  const title = getUnitTitle(unitId).replace(/^[\u200B\uFEFF]+/, "");
+  const withoutIcon = UNIT_PREFIX_ICON_CHARS.has(title[0]) ? title.slice(1) : title;
+  return withoutIcon.replace(/^[\u200B\uFEFF\s]+/, "");
+}
+
+function createUnitIcon(ac, className) {
+  const image = document.createElement("img");
+  image.className = className;
+  image.alt = "";
+  image.setAttribute("aria-hidden", "true");
+  image.loading = "lazy";
+  image.decoding = "async";
+  const classKey = ac.unitClass.replace(/^exp_/, "");
+  const classIcons = {
+    attacker: "aircraft_attacker.png",
+    assault: "aircraft_attacker.png",
+    bomber: "aircraft_bomber.png",
+    fighter: "aircraft_fighter.png",
+    interceptor: "aircraft_fighter.png",
+    strike_fighter: "aircraft_fighter.png",
+    helicopter: "aircraft_helicopter.png"
+  };
+  const candidates = [
+    ac.id + "_ico.svg",
+    classIcons[classKey] || "aircraft1.png"
+  ];
+  let candidateIndex = 0;
+  const loadNextIcon = () => {
+    if (candidateIndex >= candidates.length) {
+      image.hidden = true;
+      return;
+    }
+    image.src = githubRawUrl("atlases.vromfs.bin_u/gameuiskin/" + candidates[candidateIndex]);
+    candidateIndex++;
+  };
+  image.addEventListener("error", loadNextIcon);
+  loadNextIcon();
+  return image;
+}
+
+function getUnitOperator(unitId) {
+  const explicitCode = UNIT_OPERATOR_COUNTRIES[unitId];
+  if (explicitCode) return { code: explicitCode, name: OPERATOR_COUNTRY_NAMES[explicitCode] };
+  const suffix = unitId.toLowerCase().match(/(?:^|[_-])([a-z]+)$/);
+  const code = suffix && OPERATOR_COUNTRY_CODES[suffix[1]];
+  return code ? { code, name: OPERATOR_COUNTRY_NAMES[code] } : null;
+}
+
+function guessIconName(wKey, optVal) {
+  if (optVal && optVal.iconType) return [optVal.iconType];
+  const gameIcons = {
+    aam: ["air_to_air_midrange_missile", "air_to_air_missile"],
+    agm: ["agm_missile", "atgm"],
+    bomb: ["bombs_middle"],
+    rocket: ["nar_large"],
+    tank: ["ptb"]
+  };
+  return gameIcons[getWeaponCategory(wKey)] || [];
+}
+
+function inferWeaponSpecs(presets) {
+  const specs = {};
+  for (const [pName, p] of Object.entries(presets || {})) {
+    if (pName === "custom_presets" || !p || !p.sum_weapons) continue;
+    const nonPods = Object.entries(p.sum_weapons).filter(([k]) => !/^(drop_tank|equipment)_/i.test(k));
+    if (nonPods.length === 1) {
+      const [wKey, cnt] = nonPods[0];
+      const st = (specs[wKey] = specs[wKey] || {});
+      if (p.totalBombRocketMass && cnt > 0) st.bombMass = Math.max(st.bombMass || 0, p.totalBombRocketMass / cnt);
+      if (p.totalNapalmBombMass && cnt > 0) st.napalmMass = Math.max(st.napalmMass || 0, p.totalNapalmBombMass / cnt);
+      if (p.totalGuidedBombMass && cnt > 0) st.gbmMass = Math.max(st.gbmMass || 0, p.totalGuidedBombMass / cnt);
+      if (p.atgmVisibilityType) st.atgmVis = p.atgmVisibilityType;
+      if (p.guidedBombVisibilityType) st.gbmVis = p.guidedBombVisibilityType;
+      if (p.aamGuidanceType) st.aamGuid = p.aamGuidanceType;
+    }
+  }
+  return specs;
+}
+
+function extractWeaponsFromPreset(wpObj) {
+  const counts = {};
+  for (const w of asList(wpObj.Weapon)) {
+    if (!w || w.dummy === true || typeof w.blk !== "string") continue;
+    const trig = String(w.trigger || "").toLowerCase();
+    if (["cannon", "machine gun", "gunner0", "countermeasures"].includes(trig)) continue;
+    if (/(bombguns|rocketguns|containers|equipment|drop_tank)\//i.test(w.blk)) {
+      const wKey = w.blk.split("/").pop().replace(/\.blkx?$/i, "");
+      counts[wKey] = (counts[wKey] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
+async function getWeaponDefinitionMass(blk, massCache, forceRefresh = false) {
+  const key = String(blk || "").toLowerCase().replace(/^\/+/, "").replace(/\.blkx?$/i, "");
+  const file = remoteWeaponDefinitionPath(key);
+  if (!massCache.has(key)) {
+    massCache.set(key, (async () => {
+      try {
+        const definition = JSON.parse(await fetchGitHubText(file, forceRefresh));
+        const masses = [
+          definition.mass,
+          definition.rocket && definition.rocket.mass,
+          definition.bomb && definition.bomb.mass,
+          definition.torpedo && definition.torpedo.mass
+        ];
+        const mass = masses.find(value => typeof value === "number" && Number.isFinite(value) && value > 0) || null;
+        if (/vyihr_apu8$/i.test(key) && definition.container === true && typeof definition.blk === "string") {
+          const missileMass = await getWeaponDefinitionMass(definition.blk, massCache, forceRefresh);
+          const missileCount = Number(definition.bullets || definition.amountPerTier);
+          if (!mass || !missileMass || !Number.isFinite(missileCount) || missileCount <= 0) return null;
+          return mass + missileMass * missileCount;
+        }
+        return mass;
+      } catch (error) {
+        if (error.status === 404) return null;
+        console.error("Не удалось прочитать определение вооружения " + blk + ".", error);
+        throw error;
+      }
+    })());
+  }
+  return massCache.get(key);
+}
+
+function parseDepBan(node) {
+  const arr = [];
+  for (const x of asList(node)) {
+    if (x && x.slot != null && x.preset) arr.push({ opt: String(x.preset), slot: Number(x.slot) });
+  }
+  return arr;
+}
+
+async function buildOption(optKey, wpObj, specs, massCache, forceRefresh = false) {
+  const weapons = extractWeaponsFromPreset(wpObj);
+  const categories = [...new Set(Object.keys(weapons).map(getWeaponCategory))];
+  const definitionMasses = {};
+  for (const weapon of asList(wpObj.Weapon)) {
+    if (!weapon || typeof weapon.blk !== "string") continue;
+    const key = weapon.blk.split("/").pop().replace(/\.blkx?$/i, "");
+    const mass = await getWeaponDefinitionMass(weapon.blk, massCache, forceRefresh);
+    if (mass) definitionMasses[key] = mass;
+  }
+  let massKg = 0;
+  let massKnown = true;
+  const deps = parseDepBan(wpObj.DependentWeaponPreset);
+  const bans = parseDepBan(wpObj.BannedWeaponPreset);
+  let bombMass = 0, napalmMass = 0, gbmMass = 0, aamGuid = null, atgmVis = null, gbmVis = null;
+  let iconCandidates = wpObj.iconType ? [wpObj.iconType] : [];
+  const names = [];
+  const shortNames = [];
+
+  for (const [wKey, qty] of Object.entries(weapons)) {
+    names.push((qty > 1 ? qty + "x " : "") + getWeaponTitle(wKey, optKey));
+    shortNames.push((qty > 1 ? qty + "x " : "") + getWeaponTitle(wKey, optKey, true));
+    if (!iconCandidates.length) iconCandidates = guessIconName(wKey, wpObj);
+    const sp = specs[wKey] || {};
+    const knownUnitMass = definitionMasses[wKey] || (sp.bombMass || 0) + (sp.napalmMass || 0) + (sp.gbmMass || 0);
+    if (knownUnitMass > 0) massKg += knownUnitMass * qty;
+    else massKnown = false;
+    if (sp.bombMass) bombMass += sp.bombMass * qty;
+    else if (/fab|ofab|bomb|s_8|s_13|s_24|s_25o|ffar|hydra|zuni|m117|mk_8/i.test(wKey) && !/kab|gbu|s_25l/i.test(wKey)) {
+      const m = wKey.match(/(\d{2,4})/);
+      bombMass += (m ? Number(m[1]) : 250) * qty;
+    }
+    if (sp.napalmMass) napalmMass += sp.napalmMass * qty;
+    else if (/zb_|napalm|blu_1|blu_27/i.test(wKey)) napalmMass += 370 * qty;
+    if (sp.gbmMass) { gbmMass += sp.gbmMass * qty; gbmVis = sp.gbmVis || "optic"; }
+    else if (/kab|gbu|paveway|jdam/i.test(wKey)) {
+      const m = wKey.match(/(\d{3,4})/);
+      gbmMass += (m ? Number(m[1]) : 500) * qty;
+      gbmVis = sp.gbmVis || (/laser|paveway/i.test(wKey) ? "laserGNSS" : "optic");
+    }
+    if (sp.atgmVis) atgmVis = sp.atgmVis;
+    else if (/kh_25mpu/i.test(wKey)) atgmVis = "armWideRange";
+    else if (/kh_58|kh_31p|harm|alarm/i.test(wKey)) atgmVis = "arm";
+    else if (/kh_|agm_|vikhr|vyihr|vyhr|9m127|atak|hellfire|tow|maverick/i.test(wKey)) atgmVis = /kh_29t|agm_65/i.test(wKey) ? "optic" : "default";
+    if (sp.aamGuid) aamGuid = sp.aamGuid;
+    else if (/r_77|aim_120|mica|derby|pl_12|aam_4|aim_54|r_37/i.test(wKey)) aamGuid = "arh";
+    else if (/r_60|r_73|r_27|r_23|r_24|r_13|aim_9|aim_7|magic|python|pl_/i.test(wKey)) aamGuid = "default";
+  }
+
+  return {
+    id: optKey,
+    weaponIds: Object.keys(weapons),
+    name: names.length ? names.join(" + ") : getWeaponTitle(optKey, optKey),
+    shortName: shortNames.length ? shortNames.join(" + ") : getWeaponTitle(optKey, optKey, true),
+    category: categories.length === 1 ? categories[0] : "mixed",
+    massKg,
+    massKnown,
+    bombMass,
+    napalmMass,
+    gbmMass,
+    aamGuid,
+    atgmVis,
+    gbmVis,
+    deps,
+    bans,
+    iconCandidates
+  };
+}
+
+function interp(pts, val) {
+  if (!val || val <= 0) return 1;
+  if (val <= pts[0][0]) return pts[0][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (val <= pts[i + 1][0]) return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * (val - pts[i][0]) / (pts[i + 1][0] - pts[i][0]);
+  }
+  return pts[pts.length - 1][1];
+}
+
+async function loadAircraftDatamine(ac, forceRefresh) {
+  const fmPath = "aces.vromfs.bin_u/gamedata/flightmodels/" + ac.id + ".blkx";
+  const fmData = JSON.parse(await fetchGitHubText(fmPath, forceRefresh));
+  const fmPresets = asList(fmData.weapon_presets && fmData.weapon_presets.preset);
+  const stdPresets = {};
+  for (const preset of fmPresets) {
+    if (preset && preset.name) {
+      stdPresets[preset.name] = {
+        totalBombRocketMass: preset.totalBombRocketMass,
+        totalGuidedBombMass: preset.totalGuidedBombMass,
+        totalNapalmBombMass: preset.totalNapalmBombMass,
+        aamGuidanceType: preset.aamGuidanceType,
+        atgmVisibilityType: preset.atgmVisibilityType,
+        guidedBombVisibilityType: preset.guidedBombVisibilityType,
+        sum_weapons: extractWeaponsFromPreset(preset)
+      };
+    }
+  }
+
+  const specs = inferWeaponSpecs(stdPresets);
+  const weaponMassCache = new Map();
+  const slotData = await Promise.all(asList(fmData.WeaponSlots && fmData.WeaponSlots.WeaponSlot).map(async (slot, index) => {
+    if (!slot || (slot.notUseforDisbalanceCalculation === true && (slot.index || 0) === 0)) return null;
+    const sIdx = slot.index || (index + 1);
+    const options = [{ id: "none", name: t("empty"), iconCandidates: [] }];
+    const builtOptions = await Promise.all(asList(slot.WeaponPreset).map(wp => {
+      if (!wp || !wp.name || !Object.keys(extractWeaponsFromPreset(wp)).length) return null;
+      return buildOption(wp.name, wp, specs, weaponMassCache, forceRefresh);
+    }));
+    options.push(...builtOptions.filter(Boolean));
+    return options.length > 1 ? { idx: sIdx, label: t("pylon") + " " + sIdx, options } : null;
+  }));
+  const pylons = slotData.filter(Boolean);
+
+  const presetResults = await Promise.all(fmPresets.map(async preset => {
+    if (!preset || !preset.name) return null;
+    const name = String(preset.name);
+    const path = "aces.vromfs.bin_u/gamedata/flightmodels/weaponpresets/" + name + ".blkx";
+    try {
+      const presetData = JSON.parse(await fetchGitHubText(path, forceRefresh));
+      const selections = asList(presetData.Weapon)
+        .filter(item => item && Number.isFinite(Number(item.slot)) && item.preset)
+        .map(item => [Number(item.slot), String(item.preset)]);
+      return {
+        id: name,
+        label: getStandardPresetLabel(name, ac.id),
+        isDefault: /_default$/i.test(name),
+        selections
+      };
+    } catch (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
+  }));
+
+  return {
+    standardPresets: presetResults.filter(Boolean),
+    pylons: pylons.length ? pylons : [{ idx: 1, label: t("pylon") + " 1", options: [{ id: "none", name: t("noCustomLoadout"), iconCandidates: [] }] }]
+  };
+}
+
+async function initializeRemoteDatamine(forceRefresh = false) {
+  const status = document.getElementById("statusMsg");
+  const refreshButton = document.getElementById("refreshDataBtn");
+  currentLanguage = PAGE_LANGUAGE;
+  applyStaticTranslations();
+  refreshButton.disabled = true;
+  remoteStaleCacheUsed = false;
+  remoteCacheWarning = "";
+  status.textContent = t("loadingList");
+  try {
+    const lang = PAGE_LANGUAGE;
+    const [wpcostRaw, unitsCsv, weaponryCsv] = await Promise.all([
+      fetchGitHubText("char.vromfs.bin_u/config/wpcost.blkx", forceRefresh),
+      fetchGitHubText("lang.vromfs.bin_u/lang/units.csv", forceRefresh),
+      fetchGitHubText("lang.vromfs.bin_u/lang/units_weaponry.csv", forceRefresh)
+    ]);
+    LOCALE.units = {};
+    LOCALE.weapons = {};
+    parseCsvLocalization(unitsCsv, LOCALE.units, lang);
+    parseCsvLocalization(weaponryCsv, LOCALE.weapons, lang);
+
+    const wpcost = JSON.parse(wpcostRaw);
+    Object.keys(DB).forEach(key => delete DB[key]);
+    for (const [uid, cost] of Object.entries(wpcost)) {
+      if (!cost || typeof cost !== "object") continue;
+      if (cost.unitMoveType !== "air" && cost.unitClass !== "exp_helicopter") continue;
+      const groundBrRank = typeof cost.economicRankTankHistorical === "number"
+        ? cost.economicRankTankHistorical
+        : cost.unitClass === "exp_helicopter" && typeof cost.economicRankHistorical === "number"
+          ? cost.economicRankHistorical
+          : 30;
+      const brIdx = groundBrRank;
+      const baseBr = BR_TABLE[Math.min(BR_TABLE.length - 1, Math.max(0, brIdx))] || 11.0;
+      DB[uid] = {
+        id: uid,
+        name: getUnitDisplayName(uid) || uid,
+        unitClass: cost.unitClass || "exp_assault",
+        country: cost.country || "",
+        baseBr,
+        standardPresets: [],
+        pylons: [],
+        loaded: false
+      };
+    }
+    if (!Object.keys(DB).length) throw new Error(t("emptyWpcost"));
+    status.textContent = t("foundAircraft", { count: Object.keys(DB).length });
+    await filterSelect(true, forceRefresh);
+  } catch (error) {
+    console.error("Не удалось загрузить датамайн с GitHub.", error);
+    status.textContent = t("githubLoadError", { error: error.message }) + remoteStatusNote();
+  } finally {
+    refreshButton.disabled = false;
+  }
+}
+
+function filterSelect(forceLoad = false, forceRemoteRefresh = false) {
+  const q = document.getElementById("searchBox").value.toLowerCase().trim();
+  const sel = document.getElementById("aircraftSelect");
+  const previousValue = sel.value;
+  sel.innerHTML = "";
+  Object.entries(DB).sort((a, b) => a[1].name.localeCompare(b[1].name)).forEach(([k, ac]) => {
+    if (q && !ac.name.toLowerCase().includes(q) && !k.toLowerCase().includes(q)) return;
+    const o = document.createElement("option");
+    o.value = k; o.textContent = ac.name;
+    sel.appendChild(o);
+  });
+  const nextValue = [...sel.options].some(option => option.value === previousValue) ? previousValue : (sel.options[0] && sel.options[0].value);
+  if (nextValue) {
+    sel.value = nextValue;
+    renderAircraftList();
+    if (forceLoad || nextValue !== previousValue) return loadAircraft(forceRemoteRefresh);
+  } else {
+    renderAircraftList();
+  }
+}
+
+function renderAircraftList() {
+  const list = document.getElementById("aircraftList");
+  const selectedId = document.getElementById("aircraftSelect").value;
+  const options = [...document.getElementById("aircraftSelect").options];
+  const maxVisibleItems = 120;
+  const classNames = {
+    fighter: t("fighter"),
+    assault: t("assault"),
+    attacker: t("assault"),
+    bomber: t("bomber"),
+    helicopter: t("helicopter"),
+    interceptor: t("interceptor"),
+    strike_fighter: t("strike_fighter")
+  };
+  list.innerHTML = "";
+  if (!options.length) {
+    const empty = document.createElement("div");
+    empty.className = "aircraft-empty";
+    empty.textContent = t("aircraftNotFound");
+    list.appendChild(empty);
+    return;
+  }
+  options.slice(0, maxVisibleItems).forEach(option => {
+    const ac = DB[option.value];
+    if (!ac) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "aircraft-item";
+    button.dataset.aircraftId = ac.id;
+    button.setAttribute("role", "option");
+    button.setAttribute("aria-selected", String(ac.id === selectedId));
+    const icon = createUnitIcon(ac, "aircraft-icon");
+    const name = document.createElement("span");
+    name.className = "aircraft-name";
+    name.title = getUnitDisplayName(ac.id);
+    const nation = getUnitOperator(ac.id) || COUNTRY_FLAGS[ac.country];
+    if (nation) {
+      const flag = document.createElement("img");
+      flag.className = "aircraft-flag";
+      flag.src = nation.svg
+        ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(nation.svg)
+        : "https://flagcdn.com/w40/" + nation.code + ".png";
+      flag.alt = t("flag") + ": " + nation.name;
+      flag.loading = "lazy";
+      flag.decoding = "async";
+      flag.referrerPolicy = "no-referrer";
+      name.appendChild(flag);
+    }
+    const title = document.createElement("span");
+    title.className = "aircraft-name-text";
+    title.textContent = getUnitDisplayName(ac.id);
+    name.appendChild(title);
+    const meta = document.createElement("span");
+    meta.className = "aircraft-meta";
+    const unitClass = document.createElement("span");
+    const classKey = ac.unitClass.replace(/^exp_/, "");
+    unitClass.textContent = classNames[classKey] || classKey.replace(/_/g, " ");
+    const br = document.createElement("span");
+    br.textContent = t("br") + " " + ac.baseBr.toFixed(1);
+    meta.append(unitClass, br);
+    const details = document.createElement("span");
+    details.className = "aircraft-item-details";
+    details.append(name, meta);
+    button.append(icon, details);
+    list.appendChild(button);
+  });
+  if (options.length > maxVisibleItems) {
+    const hint = document.createElement("div");
+    hint.className = "aircraft-empty";
+    hint.textContent = t("shownOf", { shown: maxVisibleItems, total: options.length });
+    list.appendChild(hint);
+  }
+}
+
+function getSelectedOption(pylon, select) {
+  return pylon.options.find(option => option.id === select.value) || pylon.options[0];
+}
+
+function renderPylonCards(ac) {
+  const box = document.getElementById("slotsContainer");
+  box.querySelectorAll(".pylon-card").forEach(card => {
+    const idx = Number(card.dataset.slotIdx);
+    const pylon = ac.pylons.find(item => item.idx === idx);
+    const select = box.querySelector('.pylon-sel[data-slot-idx="' + idx + '"]');
+    if (!pylon || !select) return;
+    const option = getSelectedOption(pylon, select);
+    card.classList.toggle("active", idx === activeSlotIdx);
+    card.setAttribute("aria-pressed", String(idx === activeSlotIdx));
+    const optionName = option.shortName || option.name;
+    card.title = pylon.label + ": " + optionName;
+    card.querySelector(".pylon-name").textContent = optionName;
+    const icon = card.querySelector(".pylon-icon");
+    icon.replaceChildren(createWeaponIcon(option));
+  });
+}
+
+function renderWeaponList(ac) {
+  const list = document.getElementById("weaponList");
+  const empty = document.getElementById("emptyWeapons");
+  const pylon = ac.pylons.find(item => item.idx === activeSlotIdx);
+  const select = document.querySelector('.pylon-sel[data-slot-idx="' + activeSlotIdx + '"]');
+  list.replaceChildren();
+  if (!pylon || !select) {
+    empty.hidden = false;
+    return;
+  }
+
+  const query = document.getElementById("weaponSearch").value.trim().toLowerCase();
+  const category = document.getElementById("weaponType").value;
+  const sort = document.getElementById("weaponSort").value;
+  const options = pylon.options.filter(option => option.id !== "none").filter(option => {
+    const nativeOption = [...select.options].find(item => item.value === option.id);
+    const matchesText = !query || (option.name + " " + option.id).toLowerCase().includes(query);
+    const matchesCategory = category === "all" || option.category === category || (category === "other" && option.category === "mixed");
+    return matchesText && matchesCategory && !(nativeOption && nativeOption.disabled);
+  });
+
+  options.sort((a, b) => {
+    if (sort === "mass-asc" || sort === "mass-desc") {
+      const direction = sort === "mass-asc" ? 1 : -1;
+      if (a.massKnown !== b.massKnown) return a.massKnown ? -1 : 1;
+      if (a.massKg !== b.massKg) return direction * (a.massKg - b.massKg);
+    }
+    return (a.shortName || a.name).localeCompare(b.shortName || b.name);
+  });
+
+  empty.hidden = options.length > 0;
+  options.forEach(option => {
+    const row = document.createElement("tr");
+    const isEquipped = select.value === option.id;
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+    row.setAttribute("aria-pressed", String(isEquipped));
+    row.classList.toggle("equipped", isEquipped);
+    const nameCell = document.createElement("td");
+    nameCell.className = "weapon-name";
+    nameCell.textContent = option.shortName || option.name;
+    const typeCell = document.createElement("td");
+    typeCell.className = "weapon-kind";
+    typeCell.textContent = getWeaponCategoryLabel(option.category);
+    const massCell = document.createElement("td");
+    massCell.className = "weapon-mass";
+    massCell.textContent = option.massKnown ? Math.round(option.massKg).toLocaleString(currentNumberLocale()) + " " + t("kilogram") : "—";
+    if (!option.massKnown) massCell.title = t("noMassFromDatamine");
+    const chooseOption = () => {
+      select.value = option.id;
+      applyRulesAndCalc(activeSlotIdx);
+    };
+    row.addEventListener("click", chooseOption);
+    row.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        chooseOption();
+      }
+    });
+    row.append(nameCell, typeCell, massCell);
+    list.appendChild(row);
+  });
+}
+
+function updateLoadoutSummary(ac) {
+  const selects = [...document.querySelectorAll(".pylon-sel")];
+  let knownMass = 0;
+  let hasUnknownMass = false;
+  selects.forEach(select => {
+    const pylon = ac.pylons.find(item => item.idx === Number(select.dataset.slotIdx));
+    const option = pylon && getSelectedOption(pylon, select);
+    if (!option || option.id === "none") return;
+    if (option.massKnown) knownMass += option.massKg;
+    else hasUnknownMass = true;
+  });
+  const mass = Math.round(knownMass).toLocaleString(currentNumberLocale()) + " " + t("kilogram");
+  document.getElementById("loadoutMass").textContent = hasUnknownMass && knownMass === 0 ? t("unknownMass") : mass;
+  document.getElementById("loadoutMass").title = t("massTooltip");
+}
+
+function populatePresetSelect(ac, selectedValue) {
+  const select = document.getElementById("presetSelect");
+  select.replaceChildren();
+  select.add(new Option(t("customPreset"), "custom"));
+  if (ac.standardPresets.length) {
+    const standardGroup = document.createElement("optgroup");
+    standardGroup.label = t("standardPresets");
+    ac.standardPresets.forEach(preset => standardGroup.appendChild(new Option(preset.label, "standard:" + preset.id)));
+    select.appendChild(standardGroup);
+  }
+  const savedPresets = getSavedPresets(ac.id);
+  if (savedPresets.length) {
+    const savedGroup = document.createElement("optgroup");
+    savedGroup.label = t("savedPresets");
+    savedPresets.forEach(preset => savedGroup.appendChild(new Option(preset.name, "saved:" + preset.id)));
+    select.appendChild(savedGroup);
+  }
+  select.value = [...select.options].some(option => option.value === selectedValue) ? selectedValue : "custom";
+  updateDeletePresetButton();
+}
+
+function updateDeletePresetButton() {
+  const button = document.getElementById("deletePresetBtn");
+  button.disabled = !document.getElementById("presetSelect").value.startsWith("saved:");
+}
+
+function setLoadoutLabel(label) {
+  document.getElementById("loadoutLabel").textContent = t("loadout") + " · " + label;
+}
+
+function setCustomPreset() {
+  document.getElementById("presetSelect").value = "custom";
+  updateDeletePresetButton();
+  setLoadoutLabel(t("defaultLoadout"));
+}
+
+function applyPresetSelections(ac, selections) {
+  const selectionBySlot = new Map(selections);
+  document.querySelectorAll(".pylon-sel").forEach(select => {
+    const value = selectionBySlot.get(Number(select.dataset.slotIdx));
+    select.value = value && [...select.options].some(option => option.value === value) ? value : "none";
+  });
+}
+
+function handlePresetChange() {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  if (!ac) return;
+  updateDeletePresetButton();
+  const value = document.getElementById("presetSelect").value;
+  if (value === "custom") {
+    setLoadoutLabel(t("defaultLoadout"));
+    return;
+  }
+
+  let preset;
+  let label;
+  if (value.startsWith("standard:")) {
+    preset = ac.standardPresets.find(item => item.id === value.slice("standard:".length));
+    label = preset && preset.label;
+  } else if (value.startsWith("saved:")) {
+    preset = getSavedPresets(ac.id).find(item => item.id === value.slice("saved:".length));
+    label = preset && preset.name;
+  }
+  if (!preset) {
+    document.getElementById("statusMsg").textContent = t("presetNotFound");
+    populatePresetSelect(ac, "custom");
+    setCustomPreset();
+    return;
+  }
+  applyPresetSelections(ac, preset.selections);
+  setLoadoutLabel(label);
+  applyRulesAndCalc(null);
+}
+
+function saveCurrentPreset() {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  if (!ac) return;
+  const requestedName = window.prompt(t("savePresetPrompt"));
+  if (requestedName === null) return;
+  const name = requestedName.trim();
+  if (!name) {
+    document.getElementById("statusMsg").textContent = t("enterPresetName");
+    return;
+  }
+
+  const presets = getSavedPresets(ac.id);
+  const existing = presets.find(preset => preset.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+  const id = existing ? existing.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const selections = [...document.querySelectorAll(".pylon-sel")]
+    .map(select => [Number(select.dataset.slotIdx), select.value]);
+  const updated = presets.filter(preset => preset.id !== id);
+  updated.push({ id, name, selections });
+  if (!storeSavedPresets(ac.id, updated)) return;
+  populatePresetSelect(ac, "saved:" + id);
+  setLoadoutLabel(name);
+  document.getElementById("statusMsg").textContent = t("presetSaved", { name, aircraft: ac.name });
+}
+
+function deleteSavedPreset() {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  const select = document.getElementById("presetSelect");
+  if (!ac || !select.value.startsWith("saved:")) return;
+
+  const id = select.value.slice("saved:".length);
+  const presets = getSavedPresets(ac.id);
+  const preset = presets.find(item => item.id === id);
+  if (!preset) {
+    document.getElementById("statusMsg").textContent = t("presetNotFound");
+    populatePresetSelect(ac, "custom");
+    setCustomPreset();
+    return;
+  }
+  if (!window.confirm(t("deletePresetConfirm", { name: preset.name }))) return;
+
+  if (!storeSavedPresets(ac.id, presets.filter(item => item.id !== id))) return;
+  populatePresetSelect(ac, "custom");
+  setCustomPreset();
+  document.getElementById("statusMsg").textContent = t("presetDeleted", { name: preset.name });
+}
+
+async function loadAircraft(forceRemoteRefresh = false) {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  if (!ac) return;
+  const loadSequence = ++aircraftLoadSequence;
+  try {
+    if (!ac.loaded || forceRemoteRefresh) {
+      document.getElementById("statusMsg").textContent = t("githubLoadingAircraft", { aircraft: ac.name });
+      const aircraftData = await loadAircraftDatamine(ac, forceRemoteRefresh);
+      Object.assign(ac, aircraftData, { loaded: true });
+    }
+  } catch (error) {
+    console.error("Не удалось загрузить данные " + ac.id + ".", error);
+    if (loadSequence === aircraftLoadSequence) {
+      document.getElementById("statusMsg").textContent = t("aircraftLoadError", { id: ac.id, error: error.message }) + remoteStatusNote();
+    }
+    return;
+  }
+  if (loadSequence !== aircraftLoadSequence || document.getElementById("aircraftSelect").value !== ac.id) return;
+
+  renderAircraftList();
+
+  const hdr = document.getElementById("unitHeader");
+  hdr.style.display = "flex";
+  document.getElementById("unitTitle").textContent = ac.name;
+  const unitClassKey = ac.unitClass.replace(/^exp_/, "");
+  document.getElementById("unitMeta").textContent = t("aircraftClass") + ": " +
+    (UI_TEXT[currentLanguage][unitClassKey] || unitClassKey.replace(/_/g, " ")) +
+    " | " + t("baseBr") + ": " + ac.baseBr.toFixed(1);
+  const unitThumb = createUnitIcon(ac, "unit-img");
+  unitThumb.id = "unitThumb";
+  document.getElementById("unitThumb").replaceWith(unitThumb);
+
+  const box = document.getElementById("slotsContainer");
+  box.innerHTML = "";
+  box.style.setProperty("--slot-count", ac.pylons.length);
+  activeSlotIdx = ac.pylons.length ? ac.pylons[0].idx : null;
+  ac.pylons.forEach(p => {
+    const s = document.createElement("select");
+    s.className = "pylon-sel";
+    s.dataset.slotIdx = p.idx;
+    s.hidden = true;
+    p.options.forEach(opt => {
+      const o = document.createElement("option");
+      o.value = opt.id; o.textContent = opt.name;
+      o.dataset.weaponIds = (opt.weaponIds || []).join(" ");
+      s.appendChild(o);
+    });
+    s.addEventListener("change", () => applyRulesAndCalc(p.idx));
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "pylon-card";
+    card.dataset.slotIdx = p.idx;
+    card.innerHTML = '<span class="pylon-number"></span><span class="pylon-icon" aria-hidden="true"></span><span class="pylon-name"></span>';
+    card.querySelector(".pylon-number").textContent = String(p.idx).padStart(2, "0");
+    card.addEventListener("click", () => {
+      activeSlotIdx = p.idx;
+      renderPylonCards(ac);
+      renderWeaponList(ac);
+      document.getElementById("activeSlotTitle").textContent = t("hardpoint") + " " + String(p.idx).padStart(2, "0");
+    });
+    box.append(card, s);
+  });
+  const defaultPreset = ac.standardPresets.find(preset => preset.isDefault);
+  const selectedPresetValue = defaultPreset ? "standard:" + defaultPreset.id : "custom";
+  populatePresetSelect(ac, selectedPresetValue);
+  if (defaultPreset) {
+    applyPresetSelections(ac, defaultPreset.selections);
+    setLoadoutLabel(defaultPreset.label);
+  } else {
+    setLoadoutLabel(t("defaultLoadout"));
+  }
+  document.getElementById("activeSlotTitle").textContent = t("hardpoint") + " " + String(activeSlotIdx).padStart(2, "0");
+  document.getElementById("statusMsg").textContent = t("loadedAircraft", { aircraft: ac.name, count: ac.standardPresets.length }) + remoteStatusNote();
+  applyRulesAndCalc(null);
+}
+
+function normalizeBrDifference(aircraftBr) {
+  const aircraftBrIndex = BR_TABLE.findIndex(br => Math.abs(br - aircraftBr) < 1e-9);
+  const startIndex = aircraftBrIndex >= 0 ? aircraftBrIndex : BR_TABLE.findIndex(br => br > aircraftBr);
+  const safeStartIndex = startIndex >= 0 ? startIndex : BR_TABLE.length - 1;
+  const maxIndex = BR_TABLE.length - 1 - safeStartIndex;
+  const slider = document.getElementById("matchBr");
+  slider.max = String(maxIndex);
+  slider.min = "0";
+  if (Number(slider.value) > maxIndex) slider.value = maxIndex;
+  const selectedIndex = Math.max(0, Math.min(maxIndex, Number(slider.value) || 0));
+  const difference = Number((BR_TABLE[safeStartIndex + selectedIndex] - aircraftBr).toFixed(1));
+  document.getElementById("matchBrValue").textContent = "+" + difference.toFixed(1);
+  const ticks = document.querySelector(".br-slider-ticks");
+  const tickCount = Math.min(4, maxIndex + 1);
+  ticks.replaceChildren();
+  for (let tick = 0; tick < tickCount; tick += 1) {
+    const tickIndex = tickCount === 1 ? 0 : Math.round(maxIndex * tick / (tickCount - 1));
+    const label = document.createElement("span");
+    label.textContent = "+" + (BR_TABLE[safeStartIndex + tickIndex] - aircraftBr).toFixed(1);
+    ticks.appendChild(label);
+  }
+  return difference;
+}
+
+function renderBreakdown(data) {
+  const breakdown = document.getElementById("breakdown");
+  const addLine = (text, className) => {
+    const line = document.createElement("div");
+    line.className = "breakdown-line" + (className ? " " + className : "");
+    line.textContent = text;
+    breakdown.appendChild(line);
+    return line;
+  };
+  const addDetails = (parent, details) => {
+    const list = document.createElement("div");
+    list.className = "breakdown-details";
+    const grouped = new Map();
+    details.forEach(({ pylonName, name }) => {
+      if (!grouped.has(name)) grouped.set(name, []);
+      const pylons = grouped.get(name);
+      if (!pylons.includes(pylonName)) pylons.push(pylonName);
+    });
+    grouped.forEach((pylons, name) => {
+      const item = document.createElement("div");
+      item.className = "breakdown-detail";
+      const numbers = pylons.map(pylon => pylon.match(/^(?:Пилон|Pylon)\s+(.+)$/i));
+      const pylonLabel = numbers.every(Boolean) && pylons.length > 1
+        ? t("pylon") + (currentLanguage === "English" ? "s " : "ы ") + numbers.map(match => match[1]).join(", ")
+        : pylons.join(", ");
+      item.textContent = "• " + pylonLabel + " · " + name;
+      list.appendChild(item);
+    });
+    parent.appendChild(list);
+  };
+
+  breakdown.replaceChildren();
+  addLine(
+    t("breakdownBr", {
+      unitBr: data.unitBr.toFixed(1),
+      battleBr: data.battleBr.toFixed(1),
+      base: Math.round(data.baseWithBr),
+      multiplier: data.domMul.toFixed(3)
+    }),
+    "breakdown-heading"
+  );
+
+  if (data.effectRows.length) {
+    addLine(t("loadoutEffects"));
+    const groupedEffects = new Map();
+    data.effectRows.forEach(effect => {
+      if (!groupedEffects.has(effect.label)) groupedEffects.set(effect.label, []);
+      groupedEffects.get(effect.label).push(...effect.details);
+    });
+    groupedEffects.forEach((details, label) => {
+      const effectLine = addLine(label);
+      addDetails(effectLine, details);
+    });
+  } else {
+    addLine(t("noLoadoutEffect"));
+  }
+}
+
+async function applyRulesAndCalc(changedIdx) {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  if (!ac) return;
+  if (changedIdx != null) setCustomPreset();
+  const selects = [...document.querySelectorAll(".pylon-sel")];
+  const bySlot = new Map(selects.map(s => [Number(s.dataset.slotIdx), s]));
+
+  if (changedIdx != null) {
+    const sel = bySlot.get(changedIdx);
+    const p = ac.pylons.find(x => x.idx === changedIdx);
+    const ch = p && p.options.find(x => x.id === sel.value);
+    if (ch) {
+      (ch.deps || []).forEach(d => { const t = bySlot.get(d.slot); if (t && [...t.options].some(o => o.value === d.opt)) t.value = d.opt; });
+      (ch.bans || []).forEach(b => { const t = bySlot.get(b.slot); if (t && t.value === b.opt) t.value = "none"; });
+    }
+  }
+
+  const activeBans = [];
+  selects.forEach(s => {
+    const p = ac.pylons.find(x => x.idx === Number(s.dataset.slotIdx));
+    const ch = p && p.options.find(x => x.id === s.value);
+    if (ch && ch.bans) activeBans.push(...ch.bans);
+  });
+
+  const table = ac.unitClass === "exp_helicopter" ? MUL.exp_helicopter : MUL.Common;
+let bombMass = 0, napalmMass = 0, gbmMass = 0, maxAam = 1, maxAtgm = 1, maxGbmVis = 1;
+const equipped = [];
+for (const s of selects) {
+const sIdx = Number(s.dataset.slotIdx);
+[...s.options].forEach(o => {
+const banned = activeBans.some(b => b.slot === sIdx && b.opt === o.value);
+o.disabled = banned;
+if (banned && s.value === o.value) s.value = "none";
+});
+const p = ac.pylons.find(x => x.idx === sIdx);
+const w = p && p.options.find(x => x.id === s.value);
+if (!w || w.id === "none") {
+continue;
+}
+equipped.push({ pylon: p, option: w });
+if (w.bombMass) bombMass += w.bombMass;
+if (w.napalmMass) napalmMass += w.napalmMass;
+if (w.gbmMass) { gbmMass += w.gbmMass; maxGbmVis = Math.max(maxGbmVis, MUL.Common.guidedBombVis[w.gbmVis] || 1); }
+if (w.atgmVis) { const m = table.atgm[w.atgmVis] || 1; maxAtgm = Math.max(maxAtgm, m); }
+if (w.aamGuid) { const m = table.aam[w.aamGuid] || 1; maxAam = Math.max(maxAam, m); }
+}
+const bombMul = bombMass > 0 ? interp(MUL.Common.bomb, bombMass) : 1;
+const napalmMul = napalmMass > 0 ? interp(MUL.Common.napalm, napalmMass) : 1;
+const gbmMul = gbmMass > 0 ? interp(MUL.Common.guidedBomb, gbmMass) : 1;
+const domMul = Math.max(1, maxAam, maxAtgm, bombMul, napalmMul, gbmMul, maxGbmVis);
+const unitBr = ac.baseBr;
+const selectedDiff = normalizeBrDifference(unitBr);
+const battleBr = Math.min(BR_TABLE[BR_TABLE.length - 1], unitBr + selectedDiff);
+const diff = Math.max(0, battleBr - unitBr);
+const baseWithBr = BASE_SP * (1 + 0.33 * (1 - diff));
+document.getElementById("totalSp").textContent = Math.round(baseWithBr * domMul);
+const effectRows = [];
+equipped.forEach(({ pylon, option }) => {
+  if (option.aamGuid) {
+    const multiplier = table.aam[option.aamGuid] || 1;
+    effectRows.push({
+      label: t("aam") + " ×" + multiplier.toFixed(2),
+      details: [{ pylonName: pylon.label, name: option.name }]
+    });
+  }
+  if (option.atgmVis) {
+    const multiplier = table.atgm[option.atgmVis] || 1;
+    effectRows.push({
+      label: t("agm") + " ×" + multiplier.toFixed(2),
+      details: [{ pylonName: pylon.label, name: option.name }]
+    });
+  }
+});
+const addMassEffect = (label, mass, multiplier, predicate) => {
+  if (mass <= 0) return;
+  effectRows.push({
+    label: label + " · " + Math.round(mass) + " " + t("kilogram") + " · ×" + multiplier.toFixed(3),
+    details: equipped
+      .filter(({ option }) => predicate(option))
+      .map(({ pylon, option }) => ({ pylonName: pylon.label, name: option.name }))
+  });
+};
+addMassEffect(t("bombsRockets"), bombMass, bombMul, option => option.bombMass > 0);
+addMassEffect(t("napalm"), napalmMass, napalmMul, option => option.napalmMass > 0);
+addMassEffect(t("guidedBombs"), gbmMass, Math.max(gbmMul, maxGbmVis), option => option.gbmMass > 0);
+renderBreakdown({ unitBr, battleBr, baseWithBr, domMul, effectRows });
+renderPylonCards(ac);
+renderWeaponList(ac);
+updateLoadoutSummary(ac);
+}
+document.getElementById("refreshDataBtn").addEventListener("click", () => initializeRemoteDatamine(true));
+document.getElementById("searchBox").addEventListener("input", filterSelect);
+document.getElementById("aircraftSelect").addEventListener("change", loadAircraft);
+document.getElementById("aircraftList").addEventListener("click", event => {
+  const button = event.target.closest(".aircraft-item");
+  if (!button || !DB[button.dataset.aircraftId]) return;
+  const select = document.getElementById("aircraftSelect");
+  if (select.value === button.dataset.aircraftId) return;
+  select.value = button.dataset.aircraftId;
+  renderAircraftList();
+  select.dispatchEvent(new Event("change"));
+});
+document.getElementById("matchBr").addEventListener("input", () => {
+  applyRulesAndCalc(null);
+});
+document.getElementById("aircraftSidebarToggle").addEventListener("click", event => {
+  const button = event.currentTarget;
+  const collapsed = document.querySelector(".app-main").classList.toggle("sidebar-collapsed");
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.setAttribute("aria-label", t(collapsed ? "expandAircraft" : "collapseAircraft"));
+  button.title = t(collapsed ? "expandAircraft" : "collapseAircraft");
+  button.textContent = collapsed ? "›" : "‹";
+});
+document.getElementById("resultPanelToggle").addEventListener("click", event => {
+  const button = event.currentTarget;
+  const card = button.closest(".result-card");
+  const collapsed = card.classList.toggle("is-collapsed");
+  document.querySelector(".app-main").classList.toggle("results-collapsed", collapsed);
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.setAttribute("aria-label", t(collapsed ? "expandResults" : "collapseResults"));
+  button.title = t(collapsed ? "expandResults" : "collapseResults");
+  button.textContent = collapsed ? "›" : "‹";
+});
+document.getElementById("weaponSearch").addEventListener("input", () => {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  if (ac) renderWeaponList(ac);
+});
+document.getElementById("weaponType").addEventListener("change", () => {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  if (ac) renderWeaponList(ac);
+});
+document.getElementById("weaponSort").addEventListener("change", () => {
+  const ac = DB[document.getElementById("aircraftSelect").value];
+  if (ac) renderWeaponList(ac);
+});
+document.getElementById("presetSelect").addEventListener("change", handlePresetChange);
+document.getElementById("savePresetBtn").addEventListener("click", saveCurrentPreset);
+document.getElementById("deletePresetBtn").addEventListener("click", deleteSavedPreset);
+document.getElementById("clearSlotBtn").addEventListener("click", () => {
+  const select = document.querySelector('.pylon-sel[data-slot-idx="' + activeSlotIdx + '"]');
+  if (!select) return;
+  select.value = "none";
+  setCustomPreset();
+  applyRulesAndCalc(activeSlotIdx);
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  document.querySelectorAll(".pylon-sel").forEach(s => s.value = "none");
+  setCustomPreset();
+  applyRulesAndCalc(null);
+});
+
+initializeRemoteDatamine();
+
+</script>
+</body>
+</html>
