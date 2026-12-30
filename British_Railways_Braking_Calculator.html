@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--
+  British Railways Braking Calculator
+  Copyright (c) 2025-2026 WlaDD0S
+  SPDX-License-Identifier: MIT
+-->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Braking Distance Calculator (miles)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    .language-select {
+      width: auto;
+      margin: 0;
+      padding: 7px 9px;
+      font-size: 0.82rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 14px;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .slider-wrap {
+      margin-bottom: 16px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .notch-labels {
+      display: grid;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center;
+      gap: 2px;
+    }
+    .notch-labels span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .notch-labels span.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .result {
+      margin: 4px 0 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .result .label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .result .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .result .sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    canvas {
+      width: 100%;
+      height: 220px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="card-header">
+      <h1 data-i18n="title">Braking Distance</h1>
+      <select id="language" class="language-select" aria-label="Language">
+        <option value="en">English</option>
+        <option value="ru">Русский</option>
+      </select>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="speedStart" data-i18n="initialSpeed">Initial speed (mph)</label>
+        <input id="speedStart" type="number" min="0" step="1" value="100" />
+      </div>
+      <div>
+        <label for="speedEnd" data-i18n="targetSpeed">Target speed (mph)</label>
+        <input id="speedEnd" type="number" min="0" step="1" value="0" />
+      </div>
+    </div>
+
+    <label for="decel" data-i18n="baseDecel">Base braking deceleration (m/s², for "Full Service")</label>
+    <input id="decel" type="number" min="0.01" step="0.05" value="0.90" />
+
+    <label for="stepCount" data-i18n="stepCount">Number of service brake steps (1–8)</label>
+    <input id="stepCount" type="number" min="1" max="8" step="1" value="3" />
+
+    <div class="slider-wrap">
+      <label for="brakeNotch"><span data-i18n="brakeStep">Brake step</span>: <strong id="notchName">Full Service</strong></label>
+      <input id="brakeNotch" type="range" min="0" max="2" step="1" value="2" />
+      <div class="notch-labels" id="notchLabels"></div>
+    </div>
+
+    <div class="result">
+      <div class="label" data-i18n="brakingDistance">Braking distance</div>
+      <div class="value" id="miles">—</div>
+      <div class="sub" id="effDecel">Effective deceleration: — m/s²</div>
+    </div>
+
+    <canvas id="chart" width="512" height="220"></canvas>
+  </div>
+
+  <script>
+    const MPH_TO_MPS = 0.44704;
+    const METERS_TO_MILES = 0.000621371192;
+    const MILES_THRESHOLD = 0.1;
+    const MAX_SPEED_MPH = 125;
+    const STEPS_MIN = 1;
+    const STEPS_MAX = 8;
+    const UI_TEXT = {
+      en: {
+        title: "Braking Distance",
+        initialSpeed: "Initial speed (mph)",
+        targetSpeed: "Target speed (mph)",
+        baseDecel: 'Base braking deceleration (m/s², for "Full Service")',
+        stepCount: "Number of service brake steps (1–8)",
+        brakeStep: "Brake step",
+        brakingDistance: "Braking distance",
+        effective: "Effective deceleration",
+        fullService: "Full Service",
+        step: "Step",
+        fullServiceResult: "full service",
+        enteredRange: "entered speed range"
+      },
+      ru: {
+        title: "Тормозной путь",
+        initialSpeed: "Начальная скорость (mph)",
+        targetSpeed: "Конечная скорость (mph)",
+        baseDecel: 'Базовое тормозное замедление (м/с², для "Полного служебного")',
+        stepCount: "Количество ступеней служебного тормоза (1–8)",
+        brakeStep: "Ступень тормоза",
+        brakingDistance: "Тормозной путь",
+        effective: "Эффективное замедление",
+        fullService: "Полное служебное",
+        step: "Ступень",
+        fullServiceResult: "полное служебное",
+        enteredRange: "выбранный диапазон скоростей"
+      }
+    };
+
+    const startEl = document.getElementById("speedStart");
+    const endEl = document.getElementById("speedEnd");
+    const decelEl = document.getElementById("decel");
+    const stepCountEl = document.getElementById("stepCount");
+    const sliderEl = document.getElementById("brakeNotch");
+    const notchNameEl = document.getElementById("notchName");
+    const labelsEl = document.getElementById("notchLabels");
+    const milesEl = document.getElementById("miles");
+    const effDecelEl = document.getElementById("effDecel");
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+    const languageEl = document.getElementById("language");
+
+    let currentSteps = 3;
+    let notches = [];
+    let currentLanguage = "en";
+
+    function t(key) {
+      return UI_TEXT[currentLanguage][key] || UI_TEXT.en[key] || key;
+    }
+
+    function applyLanguage(language) {
+      currentLanguage = language === "ru" ? "ru" : "en";
+      document.documentElement.lang = currentLanguage;
+      document.title = currentLanguage === "ru"
+        ? "Калькулятор тормозного пути"
+        : "Braking Distance Calculator";
+      document.querySelectorAll("[data-i18n]").forEach(element => {
+        element.textContent = t(element.dataset.i18n);
+      });
+      languageEl.setAttribute("aria-label", currentLanguage === "ru" ? "Язык" : "Language");
+      notches = buildNotches(currentSteps);
+      renderLabels();
+      update();
+    }
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    // Service steps 1..N (N = Full Service), linearly distributed: i / N
+    function buildNotches(n) {
+      const arr = [];
+      for (let i = 1; i <= n; i++) {
+        const isFull = i === n;
+        arr.push({
+          label: isFull ? t("fullService") : `${t("step")} ${i}`,
+          short: isFull ? (currentLanguage === "ru" ? "Полное" : "Full") : `${i}`,
+          factor: i / n,
+          step: i
+        });
+      }
+      return arr;
+    }
+
+    function getSemantic() {
+      const idx = Number(sliderEl.value);
+      if (idx === currentSteps - 1) return { type: "full" };
+      return { type: "step", step: idx + 1 };
+    }
+
+    function applySemantic(sem, n) {
+      if (sem.type === "full") {
+        sliderEl.value = n - 1;
+      } else {
+        const step = Math.min(sem.step, n);
+        sliderEl.value = step - 1;
+      }
+    }
+
+    function renderLabels() {
+      labelsEl.innerHTML = "";
+      labelsEl.style.gridTemplateColumns = `repeat(${notches.length}, 1fr)`;
+      notches.forEach((notch, i) => {
+        const span = document.createElement("span");
+        span.textContent = notch.short;
+        span.dataset.i = i;
+        labelsEl.appendChild(span);
+      });
+    }
+
+    function rebuildForSteps() {
+      const sem = getSemantic();
+      const n = clamp(Math.round(Number(stepCountEl.value) || 3), STEPS_MIN, STEPS_MAX);
+      stepCountEl.value = n;
+      currentSteps = n;
+      notches = buildNotches(n);
+      sliderEl.min = 0;
+      sliderEl.max = notches.length - 1;
+      applySemantic(sem, n);
+      renderLabels();
+      update();
+    }
+
+    function formatDistance(meters, miles) {
+      if (miles < MILES_THRESHOLD) {
+        return meters < 10 ? `${meters.toFixed(1)} m` : `${Math.round(meters)} m`;
+      }
+      return `${miles.toFixed(3)} mi`;
+    }
+
+    function drawChart(v0Mph, v1Mph, decel, meters, miles) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pad = { l: 48, r: 20, t: 18, b: 32 };
+      const w = canvas.width - pad.l - pad.r;
+      const h = canvas.height - pad.t - pad.b;
+
+      const maxSpeed = Math.max(MAX_SPEED_MPH, v0Mph, v1Mph);
+
+      // Horizontal grid and speed labels
+      const ticks = [0, 25, 50, 75, 100, 125];
+      if (maxSpeed > 125) ticks.push(maxSpeed);
+
+      ctx.font = "10px sans-serif";
+      for (const s of ticks) {
+        if (s > maxSpeed) continue;
+        const y = pad.t + h - (s / maxSpeed) * h;
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l + w, y);
+        ctx.stroke();
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(`${Math.round(s)}`, 6, y + 3);
+      }
+
+      // Axes
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, pad.t + h);
+      ctx.lineTo(pad.l + w, pad.t + h);
+      ctx.stroke();
+
+      // Total distance from maxSpeed to 0
+      let totalMeters = 0;
+      let totalMiles = 0;
+      if (decel > 0 && maxSpeed > 0) {
+        const vMax = maxSpeed * MPH_TO_MPS;
+        totalMeters = (vMax * vMax) / (2 * decel);
+        totalMiles = totalMeters * METERS_TO_MILES;
+      }
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px sans-serif";
+      ctx.fillText("0", pad.l, pad.t + h + 20);
+      const totalLabel = totalMeters > 0 ? formatDistance(totalMeters, totalMiles) : "—";
+      ctx.fillText(totalLabel, pad.l + w - 48, pad.t + h + 20);
+
+      if (decel <= 0 || maxSpeed <= 0) return;
+
+      // Full curve (dimmed)
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const steps = 80;
+      for (let i = 0; i <= steps; i++) {
+        const frac = i / steps;
+        const vMph = maxSpeed * Math.sqrt(Math.max(0, 1 - frac));
+        const x = pad.l + frac * w;
+        const y = pad.t + h - (vMph / maxSpeed) * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Highlighted segment between v0 and v1
+      if (v1Mph <= v0Mph && v0Mph > 0 && totalMeters > 0) {
+        const vMax = maxSpeed * MPH_TO_MPS;
+        const v0 = v0Mph * MPH_TO_MPS;
+        const v1 = v1Mph * MPH_TO_MPS;
+        const s0 = (vMax * vMax - v0 * v0) / (2 * decel);
+        const s1 = (vMax * vMax - v1 * v1) / (2 * decel);
+        const f0 = Math.min(1, Math.max(0, s0 / totalMeters));
+        const f1 = Math.min(1, Math.max(0, s1 / totalMeters));
+
+        if (f1 > f0) {
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1;
+          for (const f of [f0, f1]) {
+            const x = pad.l + f * w;
+            ctx.beginPath();
+            ctx.moveTo(x, pad.t + h);
+            ctx.lineTo(x, pad.t);
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          const segSteps = 60;
+          for (let i = 0; i <= segSteps; i++) {
+            const frac = f0 + (f1 - f0) * (i / segSteps);
+            const vMph = maxSpeed * Math.sqrt(Math.max(0, 1 - frac));
+            const x = pad.l + frac * w;
+            const y = pad.t + h - (vMph / maxSpeed) * h;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = "#38bdf8";
+          for (const f of [f0, f1]) {
+            const vMph = maxSpeed * Math.sqrt(Math.max(0, 1 - f));
+            const x = pad.l + f * w;
+            const y = pad.t + h - (vMph / maxSpeed) * h;
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "10px sans-serif";
+      ctx.fillText(`— ${t("enteredRange")}`, pad.l + w - (currentLanguage === "ru" ? 190 : 150), pad.t + 12);
+    }
+
+    function update() {
+      const idx = clamp(Number(sliderEl.value) || 0, 0, notches.length - 1);
+      const notch = notches[idx];
+
+      notchNameEl.textContent = notch.label;
+      document.querySelectorAll("#notchLabels span").forEach(span => {
+        span.classList.toggle("active", Number(span.dataset.i) === idx);
+      });
+
+      const v0Mph = Math.max(0, Number(startEl.value) || 0);
+      const v1Mph = Math.max(0, Number(endEl.value) || 0);
+      const baseDecel = Number(decelEl.value);
+
+      if (!baseDecel || baseDecel <= 0 || v1Mph > v0Mph) {
+        milesEl.textContent = "—";
+        effDecelEl.textContent = `${t("effective")}: — m/s²`;
+        drawChart(v0Mph, v1Mph, 0, 0, 0);
+        return;
+      }
+
+      const decel = baseDecel * notch.factor;
+      const v0 = v0Mph * MPH_TO_MPS;
+      const v1 = v1Mph * MPH_TO_MPS;
+      const meters = (v0 * v0 - v1 * v1) / (2 * decel);
+      const miles = meters * METERS_TO_MILES;
+
+      milesEl.textContent = formatDistance(meters, miles);
+
+      let sub = `${t("effective")}: ${decel.toFixed(2)} m/s²`;
+      if (notch.step === currentSteps) {
+        sub += currentLanguage === "ru"
+          ? ` · ${t("fullServiceResult")} (${t("step").toLowerCase()} ${currentSteps})`
+          : ` · ${t("fullServiceResult")} (${t("step").toLowerCase()} ${currentSteps})`;
+      } else {
+        sub += currentLanguage === "ru"
+          ? ` · ${t("step").toLowerCase()} ${notch.step} из ${currentSteps}`
+          : ` · ${t("step").toLowerCase()} ${notch.step} of ${currentSteps}`;
+      }
+      if (miles < MILES_THRESHOLD) sub += ` · ${miles.toFixed(3)} mi`;
+      effDecelEl.textContent = sub;
+
+      drawChart(v0Mph, v1Mph, decel, meters, miles);
+    }
+
+    // Initialisation
+    currentSteps = 3;
+    notches = buildNotches(3);
+    stepCountEl.value = 3;
+    sliderEl.min = 0;
+    sliderEl.max = notches.length - 1;
+    sliderEl.value = 2; // Full Service for 3 steps
+    renderLabels();
+    update();
+
+    // Events
+    startEl.addEventListener("input", update);
+    endEl.addEventListener("input", update);
+    decelEl.addEventListener("input", update);
+    stepCountEl.addEventListener("input", rebuildForSteps);
+    sliderEl.addEventListener("input", update);
+    languageEl.addEventListener("change", () => {
+      applyLanguage(languageEl.value);
+      try { localStorage.setItem("myCalculatorsLanguage", languageEl.value); } catch (_) {}
+    });
+
+    let savedLanguage = "en";
+    try { savedLanguage = localStorage.getItem("myCalculatorsLanguage") || "en"; } catch (_) {}
+    languageEl.value = savedLanguage === "ru" ? "ru" : "en";
+    applyLanguage(languageEl.value);
+  </script>
+</body>
+</html>
