@@ -22,6 +22,10 @@ Both calculators have English and Russian interfaces. / Оба калькуля�
 For the War Thunder calculator, internet access to GitHub is required for the initial data download unless a valid cache is already available.
 The braking calculator loads train names from Fandom; its emergency calculation remains available if the list cannot be loaded.
 
+## GitHub Pages
+
+The site is deployed from the repository root by the GitHub Actions workflow on pushes to `main`. In the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source. The site URL is <https://wladd0s.github.io/MyCalculators/>.
+
 ```bash
 git clone https://github.com/WlaDD0S/MyCalculators.git
 cd MyCalculators
@@ -117,6 +121,10 @@ This is an unofficial fan-made tool. It is provided for informational and entert
 
 Для загрузки данных первого запуска калькулятору War Thunder нужен доступ к GitHub. При наличии действующего кэша он может работать с сохранёнными данными.
 Калькулятор тормозного пути загружает названия поездов из Fandom; экстренный расчёт доступен и при ошибке загрузки списка.
+
+## GitHub Pages
+
+Сайт публикуется из корня репозитория GitHub Actions при push в `main`. В **Settings → Pages** выберите **GitHub Actions** как источник сборки и публикации. Адрес сайта: <https://wladd0s.github.io/MyCalculators/>.
 
 ```bash
 git clone https://github.com/WlaDD0S/MyCalculators.git
