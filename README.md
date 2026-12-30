@@ -4,14 +4,14 @@ English | [Русский](#русский)
 
 A small collection of standalone browser calculators. No build step or backend is required.
 
-## Calculators
+## Script guide / Описание скриптов
 
-| File | Calculator | Description |
+| Script | English description | Описание на русском |
 |---|---|---|
-| [`British_Railways_Braking_Calculator.html`](British_Railways_Braking_Calculator.html) | British Railways Braking Calculator | Estimates braking distance from initial/target speed, deceleration, and service-brake steps. |
-| [`War_Thunder_SP_Calculator.html`](War_Thunder_SP_Calculator.html) | War Thunder SP Calculator | Calculates Ground Realistic Battles aircraft/vehicle respawn points (SP) using War Thunder datamine files. |
+| [`British_Railways_Braking_Calculator.html`](British_Railways_Braking_Calculator.html) | [Braking calculator](#braking-calculator-en) | [Калькулятор тормозного пути](#braking-calculator-ru) |
+| [`War_Thunder_SP_Calculator.html`](War_Thunder_SP_Calculator.html) | [War Thunder SP calculator](#war-thunder-sp-calculator-en) | [Калькулятор SP War Thunder](#war-thunder-sp-calculator-ru) |
 
-Both calculators have English and Russian interfaces.
+Both calculators have English and Russian interfaces. / Оба калькулятора доступны на английском и русском языках.
 
 ## Quick start
 
@@ -20,35 +20,45 @@ Both calculators have English and Russian interfaces.
 3. No installation or build step is required.
 
 For the War Thunder calculator, internet access to GitHub is required for the initial data download unless a valid cache is already available.
+The braking calculator loads train names from Fandom; its emergency calculation remains available if the list cannot be loaded.
 
 ```bash
 git clone https://github.com/WlaDD0S/MyCalculators.git
 cd MyCalculators
 ```
 
+<a id="braking-calculator-en"></a>
 ## British Railways Braking Calculator
 
 - Initial and target speeds in mph
-- Base braking deceleration in m/s²
-- 1–8 selectable service-brake steps
-- Effective deceleration for the selected step
+- Train selection loaded from British Railway Wiki (Roblox) via the Fandom API
+- Table-based service braking with train-specific deceleration, brake steps, and build-up delay
+- Locomotive consist length selection (4–10 coaches)
+- Weather adjustment for service braking
+- Emergency braking uses the selected train's Wiki braking value with the weather multiplier
 - Distance in metres below 0.1 miles; otherwise in miles
 - Canvas speed-versus-distance chart
-- Fully offline and no external dependencies
 
-The braking distance is calculated as:
+For service braking, the calculator uses the values in the supplied table:
 
 ```text
-d = (v0² - v1²) / (2a)
+a_emergency = a_wiki × k_weather
+d_emergency = (v0² - v1²) / (2 × a_emergency)
+a_service = a_max × k_length × k_step × k_weather
+k_step = selected_step / total_steps
+d_service = v0 × t_build + (v0² - v1²) / (2 × a_service)
 ```
+
+Weather uses a multiplier of 1.00 for dry weather or rain with sanding, and 0.75 for rain without sanding, for both emergency and service braking. The build-up time is modelled as a speed-preserving delay before constant deceleration, not as a linear brake-force ramp. The supplied service-braking table is approximate and is not verified against the game's physics. Train names and emergency deceleration values come from Fandom; service-braking parameters come from the supplied table. If a Wiki braking value is missing or cannot be loaded, the input falls back to 0.90 m/s² and the label indicates the lookup status. If the Fandom list cannot be loaded or a train has no table profile, emergency calculation remains available and service calculation displays a warning. Class 43 uses four service steps; Classes 47 and 90 use eight, following the detailed table's ranges.
 
 1. Open `British_Railways_Braking_Calculator.html`.
 2. Enter the initial speed and target speed.
-3. Enter the base deceleration for `Full Service`.
-4. Choose the number of service-brake steps.
-5. Move the brake-step slider.
+3. Select a train and, for locomotive consists, the coach count.
+4. Choose the weather.
+5. Move the brake control to choose a service step or `Emergency`.
 6. Read the braking distance and effective deceleration.
 
+<a id="war-thunder-sp-calculator-en"></a>
 ## War Thunder SP Calculator
 
 - English and Russian interface
@@ -99,15 +109,6 @@ This is an unofficial fan-made tool. It is provided for informational and entert
 
 Небольшая коллекция standalone-калькуляторов для браузера. Сборка и серверная часть не требуются.
 
-## Калькуляторы
-
-| Файл | Калькулятор | Описание |
-|---|---|---|
-| [`British_Railways_Braking_Calculator.html`](British_Railways_Braking_Calculator.html) | British Railways Braking Calculator | Оценивает тормозной путь по начальной и конечной скорости, замедлению и ступеням служебного тормоза. |
-| [`War_Thunder_SP_Calculator.html`](War_Thunder_SP_Calculator.html) | War Thunder SP Calculator | Рассчитывает очки возрождения (SP) авиации в наземных РБ по файлам датамайна War Thunder. |
-
-Оба калькулятора доступны на английском и русском языках.
-
 ## Быстрый старт
 
 1. Скачайте или клонируйте репозиторий.
@@ -115,28 +116,45 @@ This is an unofficial fan-made tool. It is provided for informational and entert
 3. Установка и сборка не нужны.
 
 Для загрузки данных первого запуска калькулятору War Thunder нужен доступ к GitHub. При наличии действующего кэша он может работать с сохранёнными данными.
+Калькулятор тормозного пути загружает названия поездов из Fandom; экстренный расчёт доступен и при ошибке загрузки списка.
 
 ```bash
 git clone https://github.com/WlaDD0S/MyCalculators.git
 cd MyCalculators
 ```
 
+<a id="braking-calculator-ru"></a>
 ## British Railways Braking Calculator
 
 - Начальная и конечная скорости в mph
-- Базовое тормозное замедление в м/с²
-- 1–8 ступеней служебного тормоза
-- Эффективное замедление выбранной ступени
+- Выбор поезда из British Railway Wiki (Roblox) через Fandom API
+- Табличный расчёт служебного торможения с параметрами поезда, ступенями и задержкой нарастания
+- Выбор длины локомотивного состава (4–10 вагонов)
+- Учёт погоды при служебном торможении
+- Экстренное торможение использует значение замедления из Wiki выбранного поезда с погодным коэффициентом
 - Расстояние в метрах до 0.1 мили; далее в милях
 - График canvas «скорость — расстояние»
-- Полностью офлайн без внешних зависимостей
 
-Формула расчёта:
+Для служебного торможения используются значения из предоставленной таблицы:
 
 ```text
-d = (v0² - v1²) / (2a)
+a_экстренное = a_wiki × k_weather
+d_экстренное = (v0² - v1²) / (2 × a_экстренное)
+a_служебное = a_max × k_length × k_step × k_weather
+k_step = выбранная_ступень / всего_ступеней
+d_служебное = v0 × t_build + (v0² - v1²) / (2 × a_служебное)
 ```
 
+Множитель погоды: 1.00 при сухой погоде или дожде с песком и 0.75 при дожде без песка; он применяется к обоим режимам торможения. Время нарастания моделируется как задержка до начала постоянного замедления, в течение которой скорость не меняется; это не линейное нарастание тормозного усилия. Таблица служебного торможения приблизительная и не сверена с физикой игры. Названия поездов и значение экстренного замедления загружаются из Fandom, параметры служебного торможения берутся из таблицы пользователя. Если значение замедления в Wiki отсутствует или недоступно, поле получает значение по умолчанию 0.90 м/с², а метка показывает состояние загрузки. Если список Fandom недоступен или для поезда нет профиля, экстренный расчёт остаётся доступен, а для служебного показывается предупреждение. Для Class 43 выбрано четыре ступени, для Classes 47 и 90 — восемь, согласно диапазонам в подробной таблице.
+
+1. Откройте `British_Railways_Braking_Calculator.html`.
+2. Введите начальную и целевую скорости.
+3. Выберите поезд и, для локомотивного состава, число вагонов.
+4. Выберите погоду.
+5. Переместите тормозной регулятор на нужную служебную ступень или `Экстренное`.
+6. Проверьте тормозной путь и эффективное замедление.
+
+<a id="war-thunder-sp-calculator-ru"></a>
 ## War Thunder SP Calculator
 
 - Интерфейс на английском и русском

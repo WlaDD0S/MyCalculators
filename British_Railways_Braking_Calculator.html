@@ -16,6 +16,8 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --danger: #ef4444;
+      --danger-muted: #7f1d1d;
       --border: #334155;
     }
     * { box-sizing: border-box; }
@@ -75,9 +77,50 @@
       font-size: 1rem;
       margin-bottom: 14px;
     }
+    select:not(.language-select) {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 14px;
+    }
     input[type="number"]:focus {
       outline: none;
       border-color: var(--accent);
+    }
+    select:not(.language-select):focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .train-status {
+      margin: -8px 0 14px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .train-status a {
+      color: var(--accent);
+    }
+    .warning {
+      color: #fbbf24;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      margin-top: 8px;
+    }
+    .step-count {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0 0 14px;
+    }
+    .step-count strong {
+      color: var(--text);
+    }
+    .wiki-decel-value {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 400;
     }
     .slider-wrap {
       margin-bottom: 16px;
@@ -86,6 +129,9 @@
       width: 100%;
       accent-color: var(--accent);
       cursor: pointer;
+    }
+    input[type="range"].emergency-active {
+      accent-color: var(--danger);
     }
     .notch-labels {
       display: grid;
@@ -103,6 +149,13 @@
     .notch-labels span.active {
       color: var(--accent);
       font-weight: 700;
+    }
+    .notch-labels span[data-emergency="true"] {
+      color: var(--danger-muted);
+    }
+    .notch-labels span[data-emergency="true"].active,
+    #notchName.emergency-active {
+      color: var(--danger);
     }
     .result {
       margin: 4px 0 16px;
@@ -158,11 +211,37 @@
       </div>
     </div>
 
-    <label for="decel" data-i18n="baseDecel">Base braking deceleration (m/s², for "Full Service")</label>
-    <input id="decel" type="number" min="0.01" step="0.05" value="0.90" />
+    <label for="trainSelect" data-i18n="train">Train</label>
+    <select id="trainSelect" aria-describedby="trainStatus">
+      <option value="" data-i18n="loadingTrains">Loading trains…</option>
+    </select>
+    <div id="trainStatus" class="train-status" aria-live="polite"></div>
 
-    <label for="stepCount" data-i18n="stepCount">Number of service brake steps (1–8)</label>
-    <input id="stepCount" type="number" min="1" max="8" step="1" value="3" />
+    <div class="grid">
+      <div id="carCountField" hidden>
+        <label for="carCount" data-i18n="carCount">Number of coaches (4–10)</label>
+        <input id="carCount" type="number" min="4" max="10" step="1" value="4" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="weather" data-i18n="weather">Weather</label>
+        <select id="weather">
+          <option value="dry" data-i18n="dryWeather">Dry / rain with sanding</option>
+          <option value="rain" data-i18n="rainWeather">Rain without sanding</option>
+        </select>
+      </div>
+      <div>
+        <label for="decel">
+          <span data-i18n="emergencyDecel">Emergency deceleration (m/s²)</span>
+          <span id="wikiDecelLabel" class="wiki-decel-value"></span>
+        </label>
+        <input id="decel" type="number" min="0.01" step="0.05" value="0.90" />
+      </div>
+    </div>
+
+    <div class="step-count"><span data-i18n="serviceStepCount">Service brake steps</span>: <strong id="stepCountValue">—</strong></div>
 
     <div class="slider-wrap">
       <label for="brakeNotch"><span data-i18n="brakeStep">Brake step</span>: <strong id="notchName">Full Service</strong></label>
@@ -174,6 +253,7 @@
       <div class="label" data-i18n="brakingDistance">Braking distance</div>
       <div class="value" id="miles">—</div>
       <div class="sub" id="effDecel">Effective deceleration: — m/s²</div>
+      <div class="warning" id="calcWarning" role="status" hidden></div>
     </div>
 
     <canvas id="chart" width="512" height="220"></canvas>
@@ -184,48 +264,138 @@
     const METERS_TO_MILES = 0.000621371192;
     const MILES_THRESHOLD = 0.1;
     const MAX_SPEED_MPH = 125;
-    const STEPS_MIN = 1;
-    const STEPS_MAX = 8;
+    const FANDOM_API = "https://britishrailway.fandom.com/api.php";
+    const FANDOM_WIKI = "https://britishrailway.fandom.com/wiki/";
+    const LOCO_CARS_MIN = 4;
+    const LOCO_CARS_MAX = 10;
+    const DEFAULT_EMERGENCY_DECEL = 0.90;
+
+    const LOCOMOTIVE_PROFILES = {
+      "43": { aMax: 1.2, steps: 4, kLength: [0.72, 0.70, 0.69, 0.68, 0.67, 0.66, 0.65] },
+      "47": { aMax: 1.2, steps: 8, kLength: [0.67, 0.65, 0.65, 0.64, 0.63, 0.63, 0.63] },
+      "90": { aMax: 1.2, steps: 8, kLength: [0.67, 0.65, 0.65, 0.64, 0.63, 0.63, 0.63] },
+      "86": { aMax: 1.4, steps: 8, kLength: [0.64, 0.63, 0.63, 0.62, 0.61, 0.61, 0.61] }
+    };
+
+    const TRAIN_PROFILES = {
+      "220": { aMax: 1.3, steps: 8, kLength: 1, tBuild: 1.5 },
+      "221": { aMax: 1.3, steps: 8, kLength: 1, tBuild: 1.5 },
+      "350": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "375": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "387": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "390": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "745": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "755": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "800": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "801": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "802": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "803": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "804": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "805": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "806": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "807": { aMax: 1.2, steps: 8, kLength: 1, tBuild: 1.0 },
+      "165": { aMax: 1.1, steps: 3, kLength: 1, tBuild: 1.8 },
+      "230": { aMax: 1.1, steps: 3, kLength: 1, tBuild: 1.8 },
+      "231": { aMax: 1.2, steps: 4, kLength: 1, tBuild: 1.8 },
+      "142": { aMax: 1.0, steps: 3, kLength: 1, tBuild: 2.2 },
+      "150": { aMax: 1.0, steps: 3, kLength: 1, tBuild: 2.2 },
+      "153": { aMax: 1.0, steps: 3, kLength: 1, tBuild: 2.2 },
+      "156": { aMax: 1.0, steps: 3, kLength: 1, tBuild: 2.2 },
+      "158": { aMax: 1.0, steps: 3, kLength: 1, tBuild: 2.2 },
+      "159": { aMax: 1.0, steps: 3, kLength: 1, tBuild: 2.2 }
+    };
+
     const UI_TEXT = {
       en: {
         title: "Braking Distance",
         initialSpeed: "Initial speed (mph)",
         targetSpeed: "Target speed (mph)",
-        baseDecel: 'Base braking deceleration (m/s², for "Full Service")',
-        stepCount: "Number of service brake steps (1–8)",
+        train: "Train",
+        loadingTrains: "Loading train list…",
+        selectTrain: "Select a train",
+        trainListLoaded: "Train names loaded from British Railway Wiki (Roblox); braking values use the approximate provided table.",
+        trainListError: "Could not load the train list from Fandom. Emergency calculation is still available.",
+        trainSource: "Source: British Railway Wiki (Roblox)",
+        unsupportedTrain: "No braking-table profile is available for this train. Service braking cannot be calculated.",
+        carCount: "Number of coaches (4–10)",
+        carCountError: "Enter a whole number of coaches from 4 to 10.",
+        weather: "Weather",
+        dryWeather: "Dry / rain with sanding",
+        rainWeather: "Rain without sanding",
+        emergencyDecel: "From Consist Stats",
+        wikiBrakingLoading: "— loading from Wiki…",
+        wikiBrakingValue: "— Wiki: ",
+        wikiBrakingMissing: "— Wiki value unavailable",
+        wikiBrakingError: "— Wiki lookup failed",
+        serviceStepCount: "Service brake steps",
         brakeStep: "Brake step",
         brakingDistance: "Braking distance",
         effective: "Effective deceleration",
         fullService: "Full Service",
+        emergency: "Emergency",
         step: "Step",
         fullServiceResult: "full service",
-        enteredRange: "entered speed range"
+        buildDelay: "build-up delay",
+        enteredRange: "selected speed range",
+        invalidSpeed: "Enter valid speeds with target speed no higher than initial speed.",
+        invalidDecel: "Emergency deceleration must be greater than zero.",
+        invalidEffectiveDecel: "Effective deceleration must be greater than zero. Check the service settings.",
+        approximateTable: "Approximate calculation from the provided table; build-up is modelled as a speed-preserving delay.",
       },
       ru: {
         title: "Тормозной путь",
         initialSpeed: "Начальная скорость (mph)",
         targetSpeed: "Конечная скорость (mph)",
-        baseDecel: 'Базовое тормозное замедление (м/с², для "Полного служебного")',
-        stepCount: "Количество ступеней служебного тормоза (1–8)",
+        train: "Поезд",
+        loadingTrains: "Загрузка списка поездов…",
+        selectTrain: "Выберите поезд",
+        trainListLoaded: "Названия загружены из British Railway Wiki (Roblox); параметры торможения — из примерной таблицы.",
+        trainListError: "Не удалось загрузить список поездов с Fandom. Экстренный расчёт доступен.",
+        trainSource: "Источник: British Railway Wiki (Roblox)",
+        unsupportedTrain: "Для этого поезда нет профиля в таблице торможения. Служебный расчёт недоступен.",
+        carCount: "Количество вагонов (4–10)",
+        carCountError: "Укажите целое число вагонов от 4 до 10.",
+        weather: "Погода",
+        dryWeather: "Сухо / дождь с песком",
+        rainWeather: "Дождь без песка",
+        emergencyDecel: "Из статистики состава",
+        wikiBrakingLoading: "— загрузка из Wiki…",
+        wikiBrakingValue: "— Wiki: ",
+        wikiBrakingMissing: "— в Wiki нет значения",
+        wikiBrakingError: "— ошибка загрузки Wiki",
+        serviceStepCount: "Ступени служебного тормоза",
         brakeStep: "Ступень тормоза",
         brakingDistance: "Тормозной путь",
         effective: "Эффективное замедление",
         fullService: "Полное служебное",
+        emergency: "Экстренное",
         step: "Ступень",
         fullServiceResult: "полное служебное",
-        enteredRange: "выбранный диапазон скоростей"
+        buildDelay: "задержка нарастания",
+        enteredRange: "выбранный диапазон скоростей",
+        invalidSpeed: "Введите корректные скорости; конечная скорость не должна быть выше начальной.",
+        invalidDecel: "Замедление экстренного торможения должно быть больше нуля.",
+        invalidEffectiveDecel: "Эффективное замедление должно быть больше нуля. Проверьте настройки служебного тормоза.",
+        approximateTable: "Приблизительный расчёт по предоставленной таблице; нарастание смоделировано как задержка без изменения скорости.",
       }
     };
 
     const startEl = document.getElementById("speedStart");
     const endEl = document.getElementById("speedEnd");
     const decelEl = document.getElementById("decel");
-    const stepCountEl = document.getElementById("stepCount");
+    const wikiDecelLabelEl = document.getElementById("wikiDecelLabel");
+    const trainSelectEl = document.getElementById("trainSelect");
+    const trainStatusEl = document.getElementById("trainStatus");
+    const carCountFieldEl = document.getElementById("carCountField");
+    const carCountEl = document.getElementById("carCount");
+    const weatherEl = document.getElementById("weather");
+    const stepCountValueEl = document.getElementById("stepCountValue");
     const sliderEl = document.getElementById("brakeNotch");
     const notchNameEl = document.getElementById("notchName");
     const labelsEl = document.getElementById("notchLabels");
     const milesEl = document.getElementById("miles");
     const effDecelEl = document.getElementById("effDecel");
+    const calcWarningEl = document.getElementById("calcWarning");
     const canvas = document.getElementById("chart");
     const ctx = canvas.getContext("2d");
     const languageEl = document.getElementById("language");
@@ -233,9 +403,433 @@
     let currentSteps = 3;
     let notches = [];
     let currentLanguage = "en";
+    let trainPages = [];
+    let trainLoadError = false;
+    let wikiBrakingRequest = 0;
+    let emergencyDecelEdits = 0;
+    let wikiBrakingState = "idle";
+    let wikiBrakingValue = null;
+    const wikiBrakingCache = new Map();
 
     function t(key) {
       return UI_TEXT[currentLanguage][key] || UI_TEXT.en[key] || key;
+    }
+
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function getTrainProfile(title, cars = LOCO_CARS_MIN) {
+      const match = title.match(/\bClass\s+(\d{2,3})\b/i);
+      if (!match) return null;
+
+      const classNumber = match[1];
+      const locomotive = LOCOMOTIVE_PROFILES[classNumber];
+      if (locomotive) {
+        const carIndex = cars - LOCO_CARS_MIN;
+        if (carIndex < 0 || carIndex >= locomotive.kLength.length) {
+          return null;
+        }
+        return {
+          type: "locomotive",
+          aMax: locomotive.aMax,
+          steps: locomotive.steps,
+          kLength: locomotive.kLength[carIndex],
+          tBuild: 2.5 + 0.15 * cars
+        };
+      }
+
+      const profile = TRAIN_PROFILES[classNumber];
+      return profile ? { type: "multipleUnit", ...profile } : null;
+    }
+
+    function getSemantic() {
+      const index = Number(sliderEl.value);
+      if (index === currentSteps) return { type: "emergency" };
+      if (index === currentSteps - 1) return { type: "full" };
+      return { type: "step", step: index + 1 };
+    }
+
+    function buildNotches(count) {
+      const result = [];
+      for (let step = 1; step <= count; step++) {
+        const isFull = step === count;
+        result.push({
+          type: isFull ? "full" : "step",
+          label: isFull ? t("fullService") : `${t("step")} ${step}`,
+          short: isFull ? (currentLanguage === "ru" ? "Полное" : "Full") : `${step}`,
+          factor: step / count,
+          step
+        });
+      }
+      result.push({
+        type: "emergency",
+        label: t("emergency"),
+        short: currentLanguage === "ru" ? "Экстр." : "Emerg.",
+        factor: 1
+      });
+      return result;
+    }
+
+    function applySemantic(semantic, count) {
+      if (semantic.type === "emergency") {
+        sliderEl.value = count;
+      } else if (semantic.type === "full") {
+        sliderEl.value = count - 1;
+      } else {
+        sliderEl.value = clamp(semantic.step, 1, count) - 1;
+      }
+    }
+
+    function renderLabels() {
+      labelsEl.innerHTML = "";
+      labelsEl.style.gridTemplateColumns = `repeat(${notches.length}, 1fr)`;
+      notches.forEach((notch, index) => {
+        const span = document.createElement("span");
+        span.textContent = notch.short;
+        span.dataset.i = index;
+        span.dataset.emergency = String(notch.type === "emergency");
+        labelsEl.appendChild(span);
+      });
+    }
+
+    function selectedProfile() {
+      const title = trainSelectEl.value;
+      if (!title) return null;
+      const cars = Math.round(Number(carCountEl.value));
+      return getTrainProfile(title, cars);
+    }
+
+    function setWarning(message) {
+      calcWarningEl.textContent = message || "";
+      calcWarningEl.hidden = !message;
+    }
+
+    function renderWikiBrakingLabel() {
+      if (wikiBrakingState === "loading") {
+        wikiDecelLabelEl.textContent = t("wikiBrakingLoading");
+      } else if (wikiBrakingState === "value") {
+        wikiDecelLabelEl.textContent = `${t("wikiBrakingValue")}${wikiBrakingValue} m/s²`;
+      } else if (wikiBrakingState === "missing") {
+        wikiDecelLabelEl.textContent = t("wikiBrakingMissing");
+      } else if (wikiBrakingState === "error") {
+        wikiDecelLabelEl.textContent = t("wikiBrakingError");
+      } else {
+        wikiDecelLabelEl.textContent = "";
+      }
+    }
+
+    function parseWikiBraking(wikitext) {
+      const parameter = wikitext.match(/^\s*\|\s*braking\s*=\s*([^\r\n]*)/im);
+      if (!parameter) return null;
+      const number = parameter[1].match(/^\s*(\d+(?:[.,]\d+)?)/);
+      if (!number) return null;
+      const value = Number(number[1].replace(",", "."));
+      return Number.isFinite(value) && value > 0 ? value : null;
+    }
+
+    async function fetchWikiBraking(title) {
+      if (wikiBrakingCache.has(title)) return wikiBrakingCache.get(title);
+
+      const url = new URL(FANDOM_API);
+      url.searchParams.set("action", "parse");
+      url.searchParams.set("page", title);
+      url.searchParams.set("prop", "wikitext");
+      url.searchParams.set("format", "json");
+      url.searchParams.set("origin", "*");
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Fandom API returned HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.error) {
+        throw new Error(data.error.info || "Fandom API request failed");
+      }
+      const wikitext = data.parse?.wikitext?.["*"];
+      if (typeof wikitext !== "string") {
+        throw new Error(`Fandom API returned no wikitext for ${title}`);
+      }
+      const value = parseWikiBraking(wikitext);
+      wikiBrakingCache.set(title, value);
+      return value;
+    }
+
+    async function loadWikiBraking(title) {
+      const request = ++wikiBrakingRequest;
+      if (!title) {
+        decelEl.value = String(DEFAULT_EMERGENCY_DECEL);
+        wikiBrakingState = "idle";
+        wikiBrakingValue = null;
+        renderWikiBrakingLabel();
+        update();
+        return;
+      }
+
+      const editVersion = emergencyDecelEdits;
+      decelEl.value = String(DEFAULT_EMERGENCY_DECEL);
+      wikiBrakingState = "loading";
+      wikiBrakingValue = null;
+      renderWikiBrakingLabel();
+      update();
+
+      try {
+        const value = await fetchWikiBraking(title);
+        if (request !== wikiBrakingRequest || trainSelectEl.value !== title) return;
+        if (value === null) {
+          wikiBrakingState = "missing";
+          renderWikiBrakingLabel();
+          return;
+        }
+
+        wikiBrakingState = "value";
+        wikiBrakingValue = value;
+        renderWikiBrakingLabel();
+        if (emergencyDecelEdits === editVersion) {
+          decelEl.value = String(value);
+          update();
+        }
+      } catch (error) {
+        if (request !== wikiBrakingRequest || trainSelectEl.value !== title) return;
+        console.error(`Could not load braking value for ${title} from Fandom:`, error);
+        wikiBrakingState = "error";
+        renderWikiBrakingLabel();
+      }
+    }
+
+    function renderTrainStatus(message, includeSource) {
+      trainStatusEl.replaceChildren();
+      if (message) {
+        trainStatusEl.appendChild(document.createTextNode(message));
+      }
+      if (includeSource && trainSelectEl.value) {
+        if (message) trainStatusEl.appendChild(document.createTextNode(" · "));
+        const link = document.createElement("a");
+        link.href = FANDOM_WIKI + encodeURIComponent(trainSelectEl.value.replace(/ /g, "_"));
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = t("trainSource");
+        trainStatusEl.appendChild(link);
+      }
+    }
+
+    function rebuildForTrain(semantic = getSemantic()) {
+      const title = trainSelectEl.value;
+      const classMatch = title.match(/\bClass\s+(\d{2,3})\b/i);
+      const isLocomotive = Boolean(classMatch && LOCOMOTIVE_PROFILES[classMatch[1]]);
+      carCountFieldEl.hidden = !isLocomotive;
+      carCountEl.min = LOCO_CARS_MIN;
+      carCountEl.max = LOCO_CARS_MAX;
+      const profile = selectedProfile();
+      currentSteps = profile ? profile.steps : 3;
+      notches = buildNotches(currentSteps);
+      sliderEl.min = 0;
+      sliderEl.max = currentSteps;
+      applySemantic(semantic, currentSteps);
+      stepCountValueEl.textContent = profile ? String(profile.steps) : "—";
+      renderLabels();
+      update();
+    }
+
+    function formatDistance(meters, miles) {
+      if (miles < MILES_THRESHOLD) {
+        return meters < 10 ? `${meters.toFixed(1)} m` : `${Math.round(meters)} m`;
+      }
+      return `${miles.toFixed(3)} mi`;
+    }
+
+    function drawChart(v0Mph, v1Mph, decel, buildTime, selectedMeters) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const pad = { l: 48, r: 20, t: 18, b: 32 };
+      const width = canvas.width - pad.l - pad.r;
+      const height = canvas.height - pad.t - pad.b;
+      const maxSpeed = Math.max(MAX_SPEED_MPH, v0Mph, v1Mph, 1);
+      const startSpeed = v0Mph * MPH_TO_MPS;
+      const delayMeters = startSpeed * buildTime;
+      const stopMeters = decel > 0
+        ? delayMeters + (startSpeed * startSpeed) / (2 * decel)
+        : 0;
+
+      const ticks = [0, 25, 50, 75, 100, 125];
+      if (maxSpeed > 125) ticks.push(maxSpeed);
+      ctx.font = "10px sans-serif";
+      for (const speed of ticks) {
+        if (speed > maxSpeed) continue;
+        const y = pad.t + height - (speed / maxSpeed) * height;
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l + width, y);
+        ctx.stroke();
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(`${Math.round(speed)}`, 6, y + 3);
+      }
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, pad.t + height);
+      ctx.lineTo(pad.l + width, pad.t + height);
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px sans-serif";
+      ctx.fillText("0", pad.l, pad.t + height + 20);
+      const totalMiles = stopMeters * METERS_TO_MILES;
+      const totalLabel = stopMeters > 0 ? formatDistance(stopMeters, totalMiles) : "—";
+      ctx.fillText(totalLabel, pad.l + width - 48, pad.t + height + 20);
+      if (decel <= 0 || stopMeters <= 0) return;
+
+      const xForDistance = distance => pad.l + (distance / stopMeters) * width;
+      const yForSpeed = speed => pad.t + height - (speed / maxSpeed) * height;
+      const speedAtDistance = distance => {
+        const brakingDistance = Math.max(0, distance - delayMeters);
+        const speedSquared = startSpeed * startSpeed - 2 * decel * brakingDistance;
+        return Math.sqrt(Math.max(0, speedSquared)) / MPH_TO_MPS;
+      };
+
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const curveSteps = 100;
+      for (let index = 0; index <= curveSteps; index++) {
+        const distance = (stopMeters * index) / curveSteps;
+        const x = xForDistance(distance);
+        const y = yForSpeed(speedAtDistance(distance));
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      if (v0Mph > v1Mph && selectedMeters > 0) {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        for (let index = 0; index <= curveSteps; index++) {
+          const distance = (selectedMeters * index) / curveSteps;
+          const x = xForDistance(distance);
+          const y = yForSpeed(speedAtDistance(distance));
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = "#38bdf8";
+        for (const distance of [0, selectedMeters]) {
+          ctx.beginPath();
+          ctx.arc(xForDistance(distance), yForSpeed(speedAtDistance(distance)), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "10px sans-serif";
+      ctx.fillText(
+        `— ${t("enteredRange")}`,
+        pad.l + width - (currentLanguage === "ru" ? 160 : 145),
+        pad.t + 12
+      );
+    }
+
+    function update() {
+      const index = clamp(Number(sliderEl.value) || 0, 0, notches.length - 1);
+      const notch = notches[index];
+      notchNameEl.textContent = notch.label;
+      sliderEl.classList.toggle("emergency-active", notch.type === "emergency");
+      notchNameEl.classList.toggle("emergency-active", notch.type === "emergency");
+      document.querySelectorAll("#notchLabels span").forEach(span => {
+        span.classList.toggle("active", Number(span.dataset.i) === index);
+      });
+
+      const startValue = Number(startEl.value);
+      const endValue = Number(endEl.value);
+      if (startEl.value.trim() === "" || endEl.value.trim() === "" ||
+          !Number.isFinite(startValue) || !Number.isFinite(endValue) ||
+          startValue < 0 || endValue < 0 || endValue > startValue) {
+        milesEl.textContent = "—";
+        effDecelEl.textContent = `${t("effective")}: — m/s²`;
+        setWarning(t("invalidSpeed"));
+        drawChart(0, 0, 0, 0, 0);
+        return;
+      }
+
+      const v0Mph = startValue;
+      const v1Mph = endValue;
+      const v0 = v0Mph * MPH_TO_MPS;
+      const v1 = v1Mph * MPH_TO_MPS;
+      const emergencyDecel = Number(decelEl.value);
+      const weatherFactor = weatherEl.value === "rain" ? 0.75 : 1;
+
+      if (notch.type === "emergency") {
+        if (!Number.isFinite(emergencyDecel) || emergencyDecel <= 0) {
+          milesEl.textContent = "—";
+          effDecelEl.textContent = `${t("effective")}: — m/s²`;
+          setWarning(t("invalidDecel"));
+          drawChart(v0Mph, v1Mph, 0, 0, 0);
+          return;
+        }
+
+        const effectiveDecel = emergencyDecel * weatherFactor;
+        const meters = v0 === v1 ? 0 : (v0 * v0 - v1 * v1) / (2 * effectiveDecel);
+        const miles = meters * METERS_TO_MILES;
+        milesEl.textContent = formatDistance(meters, miles);
+        effDecelEl.textContent = `${t("effective")}: ${effectiveDecel.toFixed(2)} m/s²`;
+        setWarning("");
+        drawChart(v0Mph, v1Mph, effectiveDecel, 0, meters);
+        return;
+      }
+
+      const title = trainSelectEl.value;
+      const classMatch = title.match(/\bClass\s+(\d{2,3})\b/i);
+      const isLocomotive = Boolean(classMatch && LOCOMOTIVE_PROFILES[classMatch[1]]);
+      const cars = Number(carCountEl.value);
+      if (isLocomotive &&
+          (!Number.isInteger(cars) || cars < LOCO_CARS_MIN || cars > LOCO_CARS_MAX)) {
+        milesEl.textContent = "—";
+        effDecelEl.textContent = `${t("effective")}: — m/s²`;
+        setWarning(t("carCountError"));
+        drawChart(v0Mph, v1Mph, 0, 0, 0);
+        return;
+      }
+
+      const profile = getTrainProfile(title, cars);
+      if (!profile) {
+        milesEl.textContent = "—";
+        effDecelEl.textContent = `${t("effective")}: — m/s²`;
+        setWarning(t("unsupportedTrain"));
+        drawChart(v0Mph, v1Mph, 0, 0, 0);
+        return;
+      }
+
+      const step = notch.type === "full" ? profile.steps : notch.step;
+      const stepFactor = step / profile.steps;
+      const effectiveDecel = profile.aMax * profile.kLength * stepFactor * weatherFactor;
+      if (effectiveDecel <= 0) {
+        milesEl.textContent = "—";
+        effDecelEl.textContent = `${t("effective")}: — m/s²`;
+        setWarning(t("invalidEffectiveDecel"));
+        drawChart(v0Mph, v1Mph, 0, 0, 0);
+        return;
+      }
+
+      const buildDelay = v0 === v1 ? 0 : profile.tBuild;
+      const meters = v0 === v1
+        ? 0
+        : v0 * buildDelay + (v0 * v0 - v1 * v1) / (2 * effectiveDecel);
+      const miles = meters * METERS_TO_MILES;
+      milesEl.textContent = formatDistance(meters, miles);
+
+      const stepDescription = step === profile.steps
+        ? `${t("fullServiceResult")} (${t("step").toLowerCase()} ${profile.steps})`
+        : `${t("step").toLowerCase()} ${step} / ${profile.steps}`;
+      let sub = `${t("effective")}: ${effectiveDecel.toFixed(2)} m/s² · ${stepDescription}`;
+      if (buildDelay > 0) sub += ` · ${t("buildDelay")}: ${buildDelay.toFixed(2)} s`;
+      if (miles < MILES_THRESHOLD) sub += ` · ${miles.toFixed(3)} mi`;
+      effDecelEl.textContent = sub;
+      setWarning(t("approximateTable"));
+      drawChart(v0Mph, v1Mph, effectiveDecel, buildDelay, meters);
     }
 
     function applyLanguage(language) {
@@ -248,255 +842,116 @@
         element.textContent = t(element.dataset.i18n);
       });
       languageEl.setAttribute("aria-label", currentLanguage === "ru" ? "Язык" : "Language");
+      renderWikiBrakingLabel();
+      const semantic = getSemantic();
       notches = buildNotches(currentSteps);
+      applySemantic(semantic, currentSteps);
       renderLabels();
+      if (trainPages.length === 0) {
+        trainSelectEl.options[0].textContent = t(trainLoadError ? "selectTrain" : "loadingTrains");
+      }
+      const trainStatus = trainLoadError
+        ? t("trainListError")
+        : trainPages.length > 0 ? t("trainListLoaded") : "";
+      renderTrainStatus(trainStatus, Boolean(trainSelectEl.value));
       update();
     }
 
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    async function loadTrainPages() {
+      const pages = [];
+      let continueToken = "";
+      do {
+        const url = new URL(FANDOM_API);
+        url.searchParams.set("action", "query");
+        url.searchParams.set("list", "embeddedin");
+        url.searchParams.set("eititle", "Template:Train");
+        url.searchParams.set("eilimit", "500");
+        url.searchParams.set("format", "json");
+        url.searchParams.set("origin", "*");
+        if (continueToken) url.searchParams.set("eicontinue", continueToken);
 
-    // Service steps 1..N (N = Full Service), linearly distributed: i / N
-    function buildNotches(n) {
-      const arr = [];
-      for (let i = 1; i <= n; i++) {
-        const isFull = i === n;
-        arr.push({
-          label: isFull ? t("fullService") : `${t("step")} ${i}`,
-          short: isFull ? (currentLanguage === "ru" ? "Полное" : "Full") : `${i}`,
-          factor: i / n,
-          step: i
-        });
-      }
-      return arr;
-    }
-
-    function getSemantic() {
-      const idx = Number(sliderEl.value);
-      if (idx === currentSteps - 1) return { type: "full" };
-      return { type: "step", step: idx + 1 };
-    }
-
-    function applySemantic(sem, n) {
-      if (sem.type === "full") {
-        sliderEl.value = n - 1;
-      } else {
-        const step = Math.min(sem.step, n);
-        sliderEl.value = step - 1;
-      }
-    }
-
-    function renderLabels() {
-      labelsEl.innerHTML = "";
-      labelsEl.style.gridTemplateColumns = `repeat(${notches.length}, 1fr)`;
-      notches.forEach((notch, i) => {
-        const span = document.createElement("span");
-        span.textContent = notch.short;
-        span.dataset.i = i;
-        labelsEl.appendChild(span);
-      });
-    }
-
-    function rebuildForSteps() {
-      const sem = getSemantic();
-      const n = clamp(Math.round(Number(stepCountEl.value) || 3), STEPS_MIN, STEPS_MAX);
-      stepCountEl.value = n;
-      currentSteps = n;
-      notches = buildNotches(n);
-      sliderEl.min = 0;
-      sliderEl.max = notches.length - 1;
-      applySemantic(sem, n);
-      renderLabels();
-      update();
-    }
-
-    function formatDistance(meters, miles) {
-      if (miles < MILES_THRESHOLD) {
-        return meters < 10 ? `${meters.toFixed(1)} m` : `${Math.round(meters)} m`;
-      }
-      return `${miles.toFixed(3)} mi`;
-    }
-
-    function drawChart(v0Mph, v1Mph, decel, meters, miles) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const pad = { l: 48, r: 20, t: 18, b: 32 };
-      const w = canvas.width - pad.l - pad.r;
-      const h = canvas.height - pad.t - pad.b;
-
-      const maxSpeed = Math.max(MAX_SPEED_MPH, v0Mph, v1Mph);
-
-      // Horizontal grid and speed labels
-      const ticks = [0, 25, 50, 75, 100, 125];
-      if (maxSpeed > 125) ticks.push(maxSpeed);
-
-      ctx.font = "10px sans-serif";
-      for (const s of ticks) {
-        if (s > maxSpeed) continue;
-        const y = pad.t + h - (s / maxSpeed) * h;
-        ctx.strokeStyle = "#1e293b";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pad.l, y);
-        ctx.lineTo(pad.l + w, y);
-        ctx.stroke();
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillText(`${Math.round(s)}`, 6, y + 3);
-      }
-
-      // Axes
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(pad.l, pad.t);
-      ctx.lineTo(pad.l, pad.t + h);
-      ctx.lineTo(pad.l + w, pad.t + h);
-      ctx.stroke();
-
-      // Total distance from maxSpeed to 0
-      let totalMeters = 0;
-      let totalMiles = 0;
-      if (decel > 0 && maxSpeed > 0) {
-        const vMax = maxSpeed * MPH_TO_MPS;
-        totalMeters = (vMax * vMax) / (2 * decel);
-        totalMiles = totalMeters * METERS_TO_MILES;
-      }
-
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "11px sans-serif";
-      ctx.fillText("0", pad.l, pad.t + h + 20);
-      const totalLabel = totalMeters > 0 ? formatDistance(totalMeters, totalMiles) : "—";
-      ctx.fillText(totalLabel, pad.l + w - 48, pad.t + h + 20);
-
-      if (decel <= 0 || maxSpeed <= 0) return;
-
-      // Full curve (dimmed)
-      ctx.strokeStyle = "#475569";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      const steps = 80;
-      for (let i = 0; i <= steps; i++) {
-        const frac = i / steps;
-        const vMph = maxSpeed * Math.sqrt(Math.max(0, 1 - frac));
-        const x = pad.l + frac * w;
-        const y = pad.t + h - (vMph / maxSpeed) * h;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      // Highlighted segment between v0 and v1
-      if (v1Mph <= v0Mph && v0Mph > 0 && totalMeters > 0) {
-        const vMax = maxSpeed * MPH_TO_MPS;
-        const v0 = v0Mph * MPH_TO_MPS;
-        const v1 = v1Mph * MPH_TO_MPS;
-        const s0 = (vMax * vMax - v0 * v0) / (2 * decel);
-        const s1 = (vMax * vMax - v1 * v1) / (2 * decel);
-        const f0 = Math.min(1, Math.max(0, s0 / totalMeters));
-        const f1 = Math.min(1, Math.max(0, s1 / totalMeters));
-
-        if (f1 > f0) {
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 1;
-          for (const f of [f0, f1]) {
-            const x = pad.l + f * w;
-            ctx.beginPath();
-            ctx.moveTo(x, pad.t + h);
-            ctx.lineTo(x, pad.t);
-            ctx.stroke();
-          }
-          ctx.setLineDash([]);
-
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 3.5;
-          ctx.beginPath();
-          const segSteps = 60;
-          for (let i = 0; i <= segSteps; i++) {
-            const frac = f0 + (f1 - f0) * (i / segSteps);
-            const vMph = maxSpeed * Math.sqrt(Math.max(0, 1 - frac));
-            const x = pad.l + frac * w;
-            const y = pad.t + h - (vMph / maxSpeed) * h;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-
-          ctx.fillStyle = "#38bdf8";
-          for (const f of [f0, f1]) {
-            const vMph = maxSpeed * Math.sqrt(Math.max(0, 1 - f));
-            const x = pad.l + f * w;
-            const y = pad.t + h - (vMph / maxSpeed) * h;
-            ctx.beginPath();
-            ctx.arc(x, y, 3, 0, Math.PI * 2);
-            ctx.fill();
-          }
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Fandom API returned HTTP ${response.status}`);
         }
-      }
+        const data = await response.json();
+        if (data.error) {
+          throw new Error(data.error.info || "Fandom API request failed");
+        }
+        pages.push(...(data.query?.embeddedin || []));
+        continueToken = data.continue?.eicontinue || "";
+      } while (continueToken);
 
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = "10px sans-serif";
-      ctx.fillText(`— ${t("enteredRange")}`, pad.l + w - (currentLanguage === "ru" ? 190 : 150), pad.t + 12);
+      const uniquePages = new Map();
+      pages.forEach(page => uniquePages.set(page.title, page));
+      return Array.from(uniquePages.values())
+        .sort((a, b) => a.title.localeCompare(b.title));
     }
 
-    function update() {
-      const idx = clamp(Number(sliderEl.value) || 0, 0, notches.length - 1);
-      const notch = notches[idx];
+    async function initializeTrainList() {
+      trainSelectEl.options[0].textContent = t("loadingTrains");
+      try {
+        trainPages = await loadTrainPages();
+        if (trainPages.length === 0) {
+          throw new Error("Fandom API returned no train pages");
+        }
 
-      notchNameEl.textContent = notch.label;
-      document.querySelectorAll("#notchLabels span").forEach(span => {
-        span.classList.toggle("active", Number(span.dataset.i) === idx);
-      });
+        trainSelectEl.replaceChildren();
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = t("selectTrain");
+        trainSelectEl.appendChild(placeholder);
+        trainPages.forEach(page => {
+          const option = document.createElement("option");
+          option.value = page.title;
+          option.textContent = page.title;
+          trainSelectEl.appendChild(option);
+        });
 
-      const v0Mph = Math.max(0, Number(startEl.value) || 0);
-      const v1Mph = Math.max(0, Number(endEl.value) || 0);
-      const baseDecel = Number(decelEl.value);
-
-      if (!baseDecel || baseDecel <= 0 || v1Mph > v0Mph) {
-        milesEl.textContent = "—";
-        effDecelEl.textContent = `${t("effective")}: — m/s²`;
-        drawChart(v0Mph, v1Mph, 0, 0, 0);
-        return;
+        const preferred = trainPages.find(page => page.title === "Class 221");
+        const firstSupported = trainPages.find(page => getTrainProfile(page.title));
+        const defaultTrain = preferred || firstSupported;
+        if (defaultTrain) {
+          trainSelectEl.value = defaultTrain.title;
+        }
+        renderTrainStatus(t("trainListLoaded"), Boolean(trainSelectEl.value));
+        rebuildForTrain({ type: "emergency" });
+        loadWikiBraking(trainSelectEl.value);
+      } catch (error) {
+        trainLoadError = true;
+        console.error("Could not load train names from Fandom:", error);
+        trainSelectEl.replaceChildren();
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = t("selectTrain");
+        trainSelectEl.appendChild(placeholder);
+        renderTrainStatus(t("trainListError"), false);
+        rebuildForTrain({ type: "emergency" });
+        loadWikiBraking("");
       }
-
-      const decel = baseDecel * notch.factor;
-      const v0 = v0Mph * MPH_TO_MPS;
-      const v1 = v1Mph * MPH_TO_MPS;
-      const meters = (v0 * v0 - v1 * v1) / (2 * decel);
-      const miles = meters * METERS_TO_MILES;
-
-      milesEl.textContent = formatDistance(meters, miles);
-
-      let sub = `${t("effective")}: ${decel.toFixed(2)} m/s²`;
-      if (notch.step === currentSteps) {
-        sub += currentLanguage === "ru"
-          ? ` · ${t("fullServiceResult")} (${t("step").toLowerCase()} ${currentSteps})`
-          : ` · ${t("fullServiceResult")} (${t("step").toLowerCase()} ${currentSteps})`;
-      } else {
-        sub += currentLanguage === "ru"
-          ? ` · ${t("step").toLowerCase()} ${notch.step} из ${currentSteps}`
-          : ` · ${t("step").toLowerCase()} ${notch.step} of ${currentSteps}`;
-      }
-      if (miles < MILES_THRESHOLD) sub += ` · ${miles.toFixed(3)} mi`;
-      effDecelEl.textContent = sub;
-
-      drawChart(v0Mph, v1Mph, decel, meters, miles);
     }
 
-    // Initialisation
     currentSteps = 3;
-    notches = buildNotches(3);
-    stepCountEl.value = 3;
+    notches = buildNotches(currentSteps);
     sliderEl.min = 0;
-    sliderEl.max = notches.length - 1;
-    sliderEl.value = 2; // Full Service for 3 steps
+    sliderEl.max = currentSteps;
+    sliderEl.value = currentSteps;
     renderLabels();
     update();
 
-    // Events
     startEl.addEventListener("input", update);
     endEl.addEventListener("input", update);
-    decelEl.addEventListener("input", update);
-    stepCountEl.addEventListener("input", rebuildForSteps);
+    decelEl.addEventListener("input", () => {
+      emergencyDecelEdits++;
+      update();
+    });
+    trainSelectEl.addEventListener("change", () => {
+      renderTrainStatus(trainLoadError ? t("trainListError") : t("trainListLoaded"), Boolean(trainSelectEl.value));
+      rebuildForTrain();
+      loadWikiBraking(trainSelectEl.value);
+    });
+    carCountEl.addEventListener("input", update);
+    weatherEl.addEventListener("change", update);
     sliderEl.addEventListener("input", update);
     languageEl.addEventListener("change", () => {
       applyLanguage(languageEl.value);
@@ -507,6 +962,7 @@
     try { savedLanguage = localStorage.getItem("myCalculatorsLanguage") || "en"; } catch (_) {}
     languageEl.value = savedLanguage === "ru" ? "ru" : "en";
     applyLanguage(languageEl.value);
+    initializeTrainList();
   </script>
 </body>
 </html>
