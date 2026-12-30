@@ -26,14 +26,6 @@ git clone https://github.com/WlaDD0S/MyCalculators.git
 cd MyCalculators
 ```
 
-Optional local preview:
-
-```bash
-python -m http.server 8000
-```
-
-Then open `http://localhost:8000/`.
-
 ## British Railways Braking Calculator
 
 - Initial and target speeds in mph
@@ -128,14 +120,6 @@ This is an unofficial fan-made tool. It is provided for informational and entert
 git clone https://github.com/WlaDD0S/MyCalculators.git
 cd MyCalculators
 ```
-
-Для локального предпросмотра:
-
-```bash
-python -m http.server 8000
-```
-
-Затем откройте `http://localhost:8000/`.
 
 ## British Railways Braking Calculator
 
