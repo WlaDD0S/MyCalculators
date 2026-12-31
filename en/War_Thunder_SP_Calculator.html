@@ -317,22 +317,44 @@
 // https://github.com/gszabi99/War-Thunder-Datamine
 // Rights to the original data belong to Gaijin Entertainment and the author of the datamine.
 
-const BASE_SP = 450;
+const BASE_SP = 500;
 const BR_TABLE = [1.0,1.3,1.7,2.0,2.3,2.7,3.0,3.3,3.7,4.0,4.3,4.7,5.0,5.3,5.7,6.0,6.3,6.7,7.0,7.3,7.7,8.0,8.3,8.7,9.0,9.3,9.7,10.0,10.3,10.7,11.0,11.3,11.7,12.0,12.3,12.7,13.0,13.3,13.7,14.0];
-
 
 const MUL = {
   Common: {
-    bomb: [[200, 1.03], [2000, 1.37]],
+    bomb: [[200, 1.03], [1000, 1.336], [2000, 1.37]],
+    rocket: [[200, 1.0], [2000, 1.15]],
     napalm: [[200, 1.03], [2000, 1.1]],
-    guidedBomb: [[500, 1.2], [2000, 1.4]],
-    atgm: { default: 1.4, infraRed: 1.8, infraRedWithMITL: 1.9, optic: 1.66, opticWithMITL: 1.8, arm: 1.4, armWideRange: 1.54 },
-    guidedBombVis: { laserGNSS: 1.1, infraRed: 1.3, infraRedWithMITL: 1.4, optic: 1.1, opticWithMITL: 1.2 },
-    aam: { default: 1.1, saclos: 1.1, arh: 1.37 }
+    guidedBomb: [[500, 1.54], [2000, 1.54]],
+    atgm: {
+      default: 1.40,
+      infraRed: 1.66,
+      infraRedWithMITL: 1.80,
+      optic: 1.66,
+      opticWithMITL: 1.80,
+      arm: 1.40,
+      armWideRange: 1.54
+    },
+    guidedBombVis: {
+      laserGNSS: 1.40,
+      infraRed: 1.54,
+      infraRedWithMITL: 1.66,
+      optic: 1.54,
+      opticWithMITL: 1.66
+    },
+    aam: { default: 1.10, saclos: 1.10, sarh: 1.10, arh: 1.37 }
   },
   exp_helicopter: {
-    atgm: { default: 1.8, infraRed: 2.1, infraRedWithMITL: 2.2, optic: 2.1, opticWithMITL: 2.2, arm: 1.4, armWideRange: 1.54 },
-    aam: { default: 1.0, saclos: 1.68, arh: 1.68 }
+    atgm: {
+      default: 1.8,
+      infraRed: 2.1,
+      infraRedWithMITL: 2.2,
+      optic: 2.1,
+      opticWithMITL: 2.2,
+      arm: 1.4,
+      armWideRange: 1.54
+    },
+    aam: { default: 1.0, saclos: 1.68, sarh: 1.1, arh: 1.68 }
   }
 };
 
@@ -724,11 +746,11 @@ function getWeaponTitle(wKey, optKey, preferShort = false) {
   return clean.replace(/^su_/i, "").replace(/_/g, " ").toUpperCase();
 }
 
-function getWeaponCategory(wKey) {
-  const k = wKey.toLowerCase();
-  if (/^(drop_tank|ptb)/.test(k)) return "tank";
-  if (/^(equipment|containers)/.test(k) || /pod|flir|targeting/.test(k)) return "equipment";
-  if (/r_77|r_27|r_73|r_60|aim_|magic|python|pl_|mica|derby/.test(k)) return "aam";
+function getWeaponCategory(wKey, optKey = "") {
+  const k = (wKey + " " + optKey + " " + (LOCALE.weapons[optKey] || "")).toLowerCase();
+  if (/^(drop_tank|ptb)/.test(wKey.toLowerCase())) return "tank";
+  if (/^(equipment|containers)/.test(wKey.toLowerCase()) || /pod|flir|targeting/.test(k)) return "equipment";
+  if (/r_?77|rvv[_-]?ae|r_?27|r_?73|r_?60|aim_|magic|python|pl_|mica|derby|рвв-ае|р-73/.test(k)) return "aam";
   if (/kh_|agm_|vikhr|vyihr|vyhr|9m127|atak|hellfire|tow|maverick|harm|alarm/.test(k)) return "agm";
   if (/fab|ofab|bomb|kab|gbu|paveway|jdam|zb_|napalm|rbk/.test(k)) return "bomb";
   if (/s_8|s_13|s_24|s_25|b8m|b13|hydra|ffar|zuni|rocket/.test(k)) return "rocket";
@@ -958,7 +980,7 @@ function parseDepBan(node) {
 
 async function buildOption(optKey, wpObj, specs, massCache, forceRefresh = false) {
   const weapons = extractWeaponsFromPreset(wpObj);
-  const categories = [...new Set(Object.keys(weapons).map(getWeaponCategory))];
+  const categories = [...new Set(Object.keys(weapons).map(k => getWeaponCategory(k, optKey)))];
   const definitionMasses = {};
   for (const weapon of asList(wpObj.Weapon)) {
     if (!weapon || typeof weapon.blk !== "string") continue;
@@ -970,7 +992,7 @@ async function buildOption(optKey, wpObj, specs, massCache, forceRefresh = false
   let massKnown = true;
   const deps = parseDepBan(wpObj.DependentWeaponPreset);
   const bans = parseDepBan(wpObj.BannedWeaponPreset);
-  let bombMass = 0, napalmMass = 0, gbmMass = 0, aamGuid = null, atgmVis = null, gbmVis = null;
+  let bombMass = 0, rocketMass = 0, napalmMass = 0, gbmMass = 0, aamGuid = null, atgmVis = null, gbmVis = null;
   let iconCandidates = wpObj.iconType ? [wpObj.iconType] : [];
   const names = [];
   const shortNames = [];
@@ -983,26 +1005,59 @@ async function buildOption(optKey, wpObj, specs, massCache, forceRefresh = false
     const knownUnitMass = definitionMasses[wKey] || (sp.bombMass || 0) + (sp.napalmMass || 0) + (sp.gbmMass || 0);
     if (knownUnitMass > 0) massKg += knownUnitMass * qty;
     else massKnown = false;
-    if (sp.bombMass) bombMass += sp.bombMass * qty;
-    else if (/fab|ofab|bomb|s_8|s_13|s_24|s_25o|ffar|hydra|zuni|m117|mk_8/i.test(wKey) && !/kab|gbu|s_25l/i.test(wKey)) {
-      const m = wKey.match(/(\d{2,4})/);
-      bombMass += (m ? Number(m[1]) : 250) * qty;
+
+    if (sp.bombMass) {
+      bombMass += sp.bombMass * qty;
+    } else if (/fab|ofab|bomb|m117|mk_8/i.test(wKey) && !/kab|gbu|zb_|napalm/i.test(wKey)) {
+      bombMass += (knownUnitMass || 250) * qty;
     }
-    if (sp.napalmMass) napalmMass += sp.napalmMass * qty;
-    else if (/zb_|napalm|blu_1|blu_27/i.test(wKey)) napalmMass += 370 * qty;
-    if (sp.gbmMass) { gbmMass += sp.gbmMass * qty; gbmVis = sp.gbmVis || "optic"; }
-    else if (/kab|gbu|paveway|jdam/i.test(wKey)) {
-      const m = wKey.match(/(\d{3,4})/);
-      gbmMass += (m ? Number(m[1]) : 500) * qty;
+
+    if (sp.rocketMass) {
+      rocketMass += sp.rocketMass * qty;
+    } else if (/s_8|s_13|s_24|s_25o|b8m|b13|ffar|hydra|zuni|rocket/i.test(wKey) && !/s_25l/i.test(wKey)) {
+      rocketMass += (knownUnitMass || 50) * qty;
+    }
+
+    if (sp.napalmMass) {
+      napalmMass += sp.napalmMass * qty;
+    } else if (/zb_|napalm|blu_1|blu_27/i.test(wKey)) {
+      napalmMass += (knownUnitMass || 370) * qty;
+    }
+
+    if (sp.gbmMass) {
+      gbmMass += sp.gbmMass * qty;
+      gbmVis = sp.gbmVis || "optic";
+    } else if (/kab|gbu|paveway|jdam/i.test(wKey)) {
+      gbmMass += (knownUnitMass || 500) * qty;
       gbmVis = sp.gbmVis || (/laser|paveway/i.test(wKey) ? "laserGNSS" : "optic");
     }
-    if (sp.atgmVis) atgmVis = sp.atgmVis;
-    else if (/kh_25mpu/i.test(wKey)) atgmVis = "armWideRange";
-    else if (/kh_58|kh_31p|harm|alarm/i.test(wKey)) atgmVis = "arm";
-    else if (/kh_|agm_|vikhr|vyihr|vyhr|9m127|atak|hellfire|tow|maverick/i.test(wKey)) atgmVis = /kh_29t|agm_65/i.test(wKey) ? "optic" : "default";
-    if (sp.aamGuid) aamGuid = sp.aamGuid;
-    else if (/r_77|aim_120|mica|derby|pl_12|aam_4|aim_54|r_37/i.test(wKey)) aamGuid = "arh";
-    else if (/r_60|r_73|r_27|r_23|r_24|r_13|aim_9|aim_7|magic|python|pl_/i.test(wKey)) aamGuid = "default";
+
+    if (sp.atgmVis) {
+      atgmVis = sp.atgmVis;
+    } else if (/kh_25mpu/i.test(wKey)) {
+      atgmVis = "armWideRange";
+    } else if (/kh_58|kh_31p|harm|alarm/i.test(wKey)) {
+      atgmVis = "arm";
+    } else if (/kh_59m(?:e|)|apk_9/i.test(wKey) && !/kh_59mk/i.test(wKey)) {
+      atgmVis = "infraRedWithMITL";
+    } else if (/kh_29t|agm_65[ghk]|spike/i.test(wKey)) {
+      atgmVis = "optic";
+    } else if (/agm_65[df]|kh_38mt/i.test(wKey)) {
+      atgmVis = "infraRed";
+    } else if (/kh_|agm_|vikhr|vyihr|vyhr|9m127|atak|hellfire|tow|maverick/i.test(wKey)) {
+      atgmVis = "default";
+    }
+
+    const rawMatch = (wKey + " " + optKey + " " + (LOCALE.weapons[optKey] || "")).toLowerCase();
+    if (sp.aamGuid) {
+      aamGuid = sp.aamGuid;
+    } else if (/(r_?77|rvv[_-]?ae|aim[_-]?120|mica|derby|pl[_-]?12|aam[_-]?4|aim[_-]?54|r_?37|рвв-ае|р-77)/i.test(rawMatch)) {
+      aamGuid = "arh";
+    } else if (/(r_?27(?:er|et|r|t)?\d*|aim[_-]?7|skyflash|aspide|р-27)/i.test(rawMatch)) {
+      aamGuid = "sarh";
+    } else if (/(r_?60|r_?73|r_?23|r_?24|r_?13|aim[_-]?9|magic|python|pl_|р-73)/i.test(rawMatch)) {
+      aamGuid = "default";
+    }
   }
 
   return {
@@ -1014,6 +1069,7 @@ async function buildOption(optKey, wpObj, specs, massCache, forceRefresh = false
     massKg,
     massKnown,
     bombMass,
+    rocketMass,
     napalmMass,
     gbmMass,
     aamGuid,
@@ -1637,8 +1693,14 @@ async function applyRulesAndCalc(changedIdx) {
     const p = ac.pylons.find(x => x.idx === changedIdx);
     const ch = p && p.options.find(x => x.id === sel.value);
     if (ch) {
-      (ch.deps || []).forEach(d => { const t = bySlot.get(d.slot); if (t && [...t.options].some(o => o.value === d.opt)) t.value = d.opt; });
-      (ch.bans || []).forEach(b => { const t = bySlot.get(b.slot); if (t && t.value === b.opt) t.value = "none"; });
+      (ch.deps || []).forEach(d => {
+        const targetSelect = bySlot.get(d.slot);
+        if (targetSelect && [...targetSelect.options].some(o => o.value === d.opt)) targetSelect.value = d.opt;
+      });
+      (ch.bans || []).forEach(b => {
+        const targetSelect = bySlot.get(b.slot);
+        if (targetSelect && targetSelect.value === b.opt) targetSelect.value = "none";
+      });
     }
   }
 
@@ -1650,66 +1712,71 @@ async function applyRulesAndCalc(changedIdx) {
   });
 
   const table = ac.unitClass === "exp_helicopter" ? MUL.exp_helicopter : MUL.Common;
-let bombMass = 0, napalmMass = 0, gbmMass = 0, maxAam = 1, maxAtgm = 1, maxGbmVis = 1;
-const equipped = [];
-for (const s of selects) {
-const sIdx = Number(s.dataset.slotIdx);
-[...s.options].forEach(o => {
-const banned = activeBans.some(b => b.slot === sIdx && b.opt === o.value);
-o.disabled = banned;
-if (banned && s.value === o.value) s.value = "none";
-});
-const p = ac.pylons.find(x => x.idx === sIdx);
-const w = p && p.options.find(x => x.id === s.value);
-if (!w || w.id === "none") {
-continue;
-}
-equipped.push({ pylon: p, option: w });
-if (w.bombMass) bombMass += w.bombMass;
-if (w.napalmMass) napalmMass += w.napalmMass;
-if (w.gbmMass) { gbmMass += w.gbmMass; maxGbmVis = Math.max(maxGbmVis, MUL.Common.guidedBombVis[w.gbmVis] || 1); }
-if (w.atgmVis) { const m = table.atgm[w.atgmVis] || 1; maxAtgm = Math.max(maxAtgm, m); }
-if (w.aamGuid) { const m = table.aam[w.aamGuid] || 1; maxAam = Math.max(maxAam, m); }
-}
-const bombMul = bombMass > 0 ? interp(MUL.Common.bomb, bombMass) : 1;
-const napalmMul = napalmMass > 0 ? interp(MUL.Common.napalm, napalmMass) : 1;
-const gbmMul = gbmMass > 0 ? interp(MUL.Common.guidedBomb, gbmMass) : 1;
-const domMul = Math.max(1, maxAam, maxAtgm, bombMul, napalmMul, gbmMul, maxGbmVis);
-const unitBr = ac.baseBr;
-const selectedDiff = normalizeBrDifference(unitBr);
-const battleBr = Math.min(BR_TABLE[BR_TABLE.length - 1], unitBr + selectedDiff);
-const diff = Math.max(0, battleBr - unitBr);
-const baseWithBr = BASE_SP * (1 + 0.33 * (1 - diff));
-document.getElementById("totalSp").textContent = Math.round(baseWithBr * domMul);
-const effectRows = [];
-equipped.forEach(({ pylon, option }) => {
-  if (option.aamGuid) {
-    const multiplier = table.aam[option.aamGuid] || 1;
-    effectRows.push({
-      label: t("aam") + " ×" + multiplier.toFixed(2),
-      details: [{ pylonName: pylon.label, name: option.name }]
+  let bombMass = 0, rocketMass = 0, napalmMass = 0, gbmMass = 0, maxAam = 1, maxAtgm = 1, maxGbmVis = 1;
+  const equipped = [];
+  for (const s of selects) {
+    const sIdx = Number(s.dataset.slotIdx);
+    [...s.options].forEach(o => {
+      const banned = activeBans.some(b => b.slot === sIdx && b.opt === o.value);
+      o.disabled = banned;
+      if (banned && s.value === o.value) s.value = "none";
     });
+    const p = ac.pylons.find(x => x.idx === sIdx);
+    const w = p && p.options.find(x => x.id === s.value);
+    if (!w || w.id === "none") continue;
+    equipped.push({ pylon: p, option: w });
+    if (w.bombMass) bombMass += w.bombMass;
+    if (w.rocketMass) rocketMass += w.rocketMass;
+    if (w.napalmMass) napalmMass += w.napalmMass;
+    if (w.gbmMass) {
+      gbmMass += w.gbmMass;
+      maxGbmVis = Math.max(maxGbmVis, MUL.Common.guidedBombVis[w.gbmVis] || 1);
+    }
+    if (w.atgmVis) maxAtgm = Math.max(maxAtgm, table.atgm[w.atgmVis] || 1);
+    if (w.aamGuid) maxAam = Math.max(maxAam, table.aam[w.aamGuid] || 1);
   }
-  if (option.atgmVis) {
-    const multiplier = table.atgm[option.atgmVis] || 1;
-    effectRows.push({
-      label: t("agm") + " ×" + multiplier.toFixed(2),
-      details: [{ pylonName: pylon.label, name: option.name }]
-    });
-  }
-});
-const addMassEffect = (label, mass, multiplier, predicate) => {
-  if (mass <= 0) return;
-  effectRows.push({
-    label: label + " · " + Math.round(mass) + " " + t("kilogram") + " · ×" + multiplier.toFixed(3),
-    details: equipped
-      .filter(({ option }) => predicate(option))
-      .map(({ pylon, option }) => ({ pylonName: pylon.label, name: option.name }))
+  const bombMul = bombMass > 0 ? interp(MUL.Common.bomb, bombMass) : 1;
+  const rocketMul = rocketMass > 0 ? interp(MUL.Common.rocket, rocketMass) : 1;
+  const napalmMul = napalmMass > 0 ? interp(MUL.Common.napalm, napalmMass) : 1;
+  const gbmMul = gbmMass > 0 ? interp(MUL.Common.guidedBomb, gbmMass) : 1;
+  const domMul = Math.max(1, maxAam, maxAtgm, bombMul, rocketMul, napalmMul, gbmMul, maxGbmVis);
+  const unitBr = ac.baseBr;
+  const selectedDiff = normalizeBrDifference(unitBr);
+  const battleBr = Math.min(BR_TABLE[BR_TABLE.length - 1], unitBr + selectedDiff);
+  const diff = Math.max(0, battleBr - unitBr);
+  const brFactor = 1 + (0.08 / 0.3) * (0.3 - diff);
+  const baseWithBr = BASE_SP * brFactor;
+  document.getElementById("totalSp").textContent = Math.round(baseWithBr * domMul);
+  const effectRows = [];
+  equipped.forEach(({ pylon, option }) => {
+    if (option.aamGuid) {
+      const multiplier = table.aam[option.aamGuid] || 1;
+      effectRows.push({
+        label: t("aam") + " ×" + multiplier.toFixed(2),
+        details: [{ pylonName: pylon.label, name: option.name }]
+      });
+    }
+    if (option.atgmVis) {
+      const multiplier = table.atgm[option.atgmVis] || 1;
+      effectRows.push({
+        label: t("agm") + " ×" + multiplier.toFixed(2),
+        details: [{ pylonName: pylon.label, name: option.name }]
+      });
+    }
   });
-};
-addMassEffect(t("bombsRockets"), bombMass, bombMul, option => option.bombMass > 0);
-addMassEffect(t("napalm"), napalmMass, napalmMul, option => option.napalmMass > 0);
-addMassEffect(t("guidedBombs"), gbmMass, Math.max(gbmMul, maxGbmVis), option => option.gbmMass > 0);
+  const addMassEffect = (label, mass, multiplier, predicate) => {
+    if (mass <= 0) return;
+    effectRows.push({
+      label: label + " · " + Math.round(mass) + " " + t("kilogram") + " · ×" + multiplier.toFixed(3),
+      details: equipped
+        .filter(({ option }) => predicate(option))
+        .map(({ pylon, option }) => ({ pylonName: pylon.label, name: option.name }))
+    });
+  };
+  addMassEffect(t("bombPlural"), bombMass, bombMul, option => option.bombMass > 0);
+  addMassEffect(t("rocketPlural"), rocketMass, rocketMul, option => option.rocketMass > 0);
+  addMassEffect(t("napalm"), napalmMass, napalmMul, option => option.napalmMass > 0);
+  addMassEffect(t("guidedBombs"), gbmMass, Math.max(gbmMul, maxGbmVis), option => option.gbmMass > 0);
 renderBreakdown({ unitBr, battleBr, baseWithBr, domMul, effectRows });
 renderPylonCards(ac);
 renderWeaponList(ac);
