@@ -1,0 +1,38 @@
+.language-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border, var(--line, #555));
+  border-radius: 6px;
+  background: #202020;
+}
+
+.language-switch button {
+  min-width: 28px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text, #f0f0f0);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.language-switch button[aria-pressed="true"] {
+  background: #383838;
+}
+
+.language-switch button:hover,
+.language-switch button:focus-visible {
+  background: #454545;
+}
+
+.language-switch button:focus-visible {
+  outline: 2px solid var(--accent, var(--teal, #72d6bd));
+  outline-offset: 2px;
+}

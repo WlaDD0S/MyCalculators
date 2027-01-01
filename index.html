@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e1e1e" />
-  <meta http-equiv="refresh" content="0; url=en/index.html" />
   <title>MyCalculators</title>
+  <link rel="stylesheet" href="language-switch.css" />
+  <script src="language.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -14,30 +15,86 @@
       --border: #3a3a3a;
       --text: #f0f0f0;
       --muted: #a3a3a3;
+      --accent: #72d6bd;
     }
     * { box-sizing: border-box; }
     body {
-      min-height: 100vh;
       margin: 0;
-      display: grid;
-      place-items: center;
+      min-height: 100vh;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, sans-serif;
     }
     main {
-      width: min(100% - 32px, 560px);
-      padding: 18px;
+      width: 100%;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+    header {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .catalog-heading-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 12px;
+    }
+    .catalog-heading-line .language-switch {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    header p, .card p, footer {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    header p {
+      margin: 3px 0 0;
+      font-size: 12px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 16px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      padding: 16px;
       border: 1px solid var(--border);
       border-radius: 7px;
       background: var(--surface);
       box-shadow: 0 2px 6px rgba(0,0,0,.12);
     }
-    h1 { margin: 0 0 8px; font-size: 24px; }
-    p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
-    nav { display: flex; gap: 8px; }
-    a {
-      padding: 10px 12px;
+    .card h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .card p {
+      margin: 10px 0 18px;
+      font-size: 13px;
+    }
+    .card a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      margin-top: auto;
+      padding: 10px 14px;
       border: 1px solid #555;
       border-radius: 6px;
       background: #383838;
@@ -46,17 +103,98 @@
       font-weight: 650;
       text-decoration: none;
     }
-    a:hover, a:focus-visible { background: #454545; }
+    .card a:hover, .card a:focus-visible {
+      background: #454545;
+    }
+    footer {
+      margin-top: 24px;
+      padding: 0 16px 16px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    footer a { color: var(--accent); }
+    @media (max-width: 640px) {
+      .catalog-heading-line { flex-direction: column; }
+      .catalog-heading-line .language-switch {
+        position: static;
+      }
+      .cards { grid-template-columns: 1fr; }
+      .card { min-height: 0; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>MyCalculators</h1>
-    <p>Opening the English calculator menu…</p>
-    <nav aria-label="Language">
-      <a href="en/index.html">English</a>
-      <a href="ru/index.html" lang="ru">Русский</a>
-    </nav>
+    <header>
+      <div>
+        <div class="catalog-heading-line">
+          <h1 data-i18n="catalogTitle">MyCalculators</h1>
+          <nav class="language-switch" aria-label="Language">
+            <button type="button" data-language-choice="ru" lang="ru" aria-label="Русский">RU</button>
+            <button type="button" data-language-choice="en" lang="en" aria-label="English">EN</button>
+          </nav>
+        </div>
+        <p data-i18n="chooseCalculator">Choose a calculator.</p>
+      </div>
+    </header>
+
+    <section class="cards" aria-label="Calculators" data-i18n-aria="calculators">
+      <article class="card">
+        <h2 data-i18n="brakingTitle">British Railways Braking Calculator</h2>
+        <p data-i18n="brakingDescription">Estimate service and emergency braking distance for British Railway trains.</p>
+        <a href="British_Railways_Braking_Calculator.html" data-i18n="openCalculator">Open calculator</a>
+      </article>
+
+      <article class="card">
+        <h2 data-i18n="warThunderTitle">War Thunder SP Calculator</h2>
+        <p data-i18n="warThunderDescription">Calculate aircraft respawn points for Ground Realistic Battles.</p>
+        <a href="War_Thunder_SP_Calculator.html" data-i18n="openCalculator">Open calculator</a>
+      </article>
+    </section>
+
+    <footer>
+      <span data-i18n="noBuildStep">No installation or build step required.</span>
+      · <a href="https://github.com/WlaDD0S/MyCalculators" data-i18n="sourceLink">Source on GitHub</a>
+    </footer>
   </main>
+  <script>
+    const CATALOG_TEXT = {
+      en: {
+        catalogTitle: "MyCalculators",
+        chooseCalculator: "Choose a calculator.",
+        calculators: "Calculators",
+        brakingTitle: "British Railways Braking Calculator",
+        brakingDescription: "Estimate service and emergency braking distance for British Railway trains.",
+        warThunderTitle: "War Thunder SP Calculator",
+        warThunderDescription: "Calculate aircraft respawn points for Ground Realistic Battles.",
+        openCalculator: "Open calculator",
+        noBuildStep: "No installation or build step required.",
+        sourceLink: "Source on GitHub"
+      },
+      ru: {
+        catalogTitle: "Мои калькуляторы",
+        chooseCalculator: "Выберите калькулятор.",
+        calculators: "Калькуляторы",
+        brakingTitle: "Калькулятор тормозного пути British Railways",
+        brakingDescription: "Оценка служебного и экстренного тормозного пути поездов British Railway.",
+        warThunderTitle: "Калькулятор SP War Thunder",
+        warThunderDescription: "Расчёт очков возрождения авиации в наземных реалистичных боях.",
+        openCalculator: "Открыть калькулятор",
+        noBuildStep: "Установка и сборка не требуются.",
+        sourceLink: "Исходный код на GitHub"
+      }
+    };
+
+    MyCalculatorsLanguage.initialize(language => {
+      document.documentElement.lang = language;
+      document.title = CATALOG_TEXT[language].catalogTitle;
+      document.querySelectorAll("[data-i18n]").forEach(element => {
+        element.textContent = CATALOG_TEXT[language][element.dataset.i18n];
+      });
+      document.querySelectorAll("[data-i18n-aria]").forEach(element => {
+        element.setAttribute("aria-label", CATALOG_TEXT[language][element.dataset.i18nAria]);
+      });
+    });
+  </script>
 </body>
 </html>

@@ -2,22 +2,24 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-i18n="pageTitle">Калькулятор SP War Thunder (датамайн)</title>
+<link rel="stylesheet" href="language-switch.css">
 <style>
   :root { color-scheme: dark; --bg: #1e1e1e; --panel: #262626; --panel-soft: #303030; --line: #3a3a3a; --muted: #a3a3a3; --text: #f0f0f0; --purple: #a7a7a7; --teal: #72d6bd; }
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); max-width: 1800px; min-height: 100vh; margin: 0 auto; }
   .app-header { background: var(--panel); border-bottom: 1px solid var(--line); }
-  .topbar-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; max-width: 1800px; margin: 0 auto; padding: 14px 16px; }
-  .brand { min-width: 210px; }
+  .topbar-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 1800px; margin: 0 auto; padding: 14px 16px; }
+  .brand { width: 100%; min-width: 0; text-align: center; }
   .brand p { margin: 0 0 2px; color: var(--muted); font-size: 11px; letter-spacing: .07em; }
   .brand h1 { margin: 0; font-size: 24px; line-height: 1.2; }
-  .header-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+  .brand-heading { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; }
+  .brand-heading .language-switch { position: absolute; top: 14px; right: 16px; }
+  .header-controls { display: flex; align-items: end; justify-content: center; flex-wrap: wrap; gap: 10px; width: 100%; }
   .header-field { display: grid; gap: 4px; min-width: 110px; }
   .header-label, .sidebar-label { color: var(--muted); font-size: 10px; letter-spacing: .06em; }
   .header-field input, .header-field select { min-width: 110px; }
-  .language-link { display: inline-block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; font-size: 13px; }
-  .language-link:hover { background: #303030; }
   .br-controls { display: flex; align-items: end; gap: 8px; }
   .br-control { min-width: 235px; }
   .br-slider { width: 100%; accent-color: var(--teal); }
@@ -137,7 +139,7 @@
     .app-main.results-collapsed .result-card { justify-self: start; }
   }
   @media (max-width: 950px) {
-    .topbar-inner { align-items: flex-start; flex-direction: column; gap: 12px; }
+    .topbar-inner { align-items: center; flex-direction: column; gap: 12px; }
     .header-controls { width: 100%; }
     .app-main { grid-template-columns: 220px minmax(0, 1fr); }
     .app-main.sidebar-collapsed { grid-template-columns: 54px minmax(0, 1fr); }
@@ -146,6 +148,7 @@
     .weapon-controls { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 650px) {
+    .brand-heading .language-switch { position: static; }
     .app-main { grid-template-columns: 1fr; padding: 10px; }
     .app-main.sidebar-collapsed { grid-template-columns: 1fr; }
     .app-main.sidebar-collapsed .sidebar-title { justify-content: space-between; }
@@ -183,7 +186,13 @@
   <div class="topbar-inner">
     <div class="brand">
       <p data-i18n="productTagline">WAR THUNDER · НАЗЕМНЫЕ РБ</p>
-      <h1 data-i18n="appTitle">Калькулятор SP</h1>
+      <div class="brand-heading">
+        <h1 data-i18n="appTitle">Калькулятор SP</h1>
+        <nav class="language-switch" aria-label="Язык">
+          <button type="button" data-language-choice="ru" lang="ru" aria-label="Русский">RU</button>
+          <button type="button" data-language-choice="en" lang="en" aria-label="English">EN</button>
+        </nav>
+      </div>
     </div>
     <div class="header-controls">
       <div class="br-controls">
@@ -197,10 +206,6 @@
             <div class="br-slider-ticks" aria-hidden="true"></div>
           </div>
         </div>
-      </div>
-      <div class="header-field">
-        <span class="header-label" data-i18n="languageLabel">ЯЗЫК</span>
-        <a class="language-link" href="../en/War_Thunder_SP_Calculator.html" lang="en">English</a>
       </div>
       <div class="refresh-control">
         <span class="header-label" data-i18n="dataLabel">ДАННЫЕ</span>
@@ -308,6 +313,7 @@
   </aside>
 </main>
 
+<script src="language.js"></script>
 <script>
 // WtCalc — War Thunder SP Calculator
 // Copyright (c) 2025-2026 WlaDD0S
@@ -463,8 +469,7 @@ const UI_TEXT = {
     savePresetError: "Error saving preset: {error}"
   }
 };
-const PAGE_LANGUAGE = "Russian";
-let currentLanguage = PAGE_LANGUAGE;
+let currentLanguage = null;
 let activeSlotIdx = null;
 const SAVED_PRESET_PREFIX = "wt-sp-calc-presets:";
 const UNIT_PREFIX_ICON_CHARS = new Set(["▂", "▃", "▄", "▅", "▇", "␗", "☢", "◔", "▀", "◄", "◈", "◊", "◘", "◌", "◢", "◍", "◥", "␙", "◐", "◗", "○", "◆", "␠", "⋠", "◡", "◉", "\uF059"]);
@@ -1127,14 +1132,13 @@ async function loadAircraftDatamine(ac, forceRefresh) {
 async function initializeRemoteDatamine(forceRefresh = false) {
   const status = document.getElementById("statusMsg");
   const refreshButton = document.getElementById("refreshDataBtn");
-  currentLanguage = PAGE_LANGUAGE;
   applyStaticTranslations();
   refreshButton.disabled = true;
   remoteStaleCacheUsed = false;
   remoteCacheWarning = "";
   status.textContent = t("loadingList");
   try {
-    const lang = PAGE_LANGUAGE;
+    const lang = currentLanguage;
     const [wpcostRaw, unitsCsv, weaponryCsv] = await Promise.all([
       fetchGitHubText("char.vromfs.bin_u/config/wpcost.blkx", forceRefresh),
       fetchGitHubText("lang.vromfs.bin_u/lang/units.csv", forceRefresh),
@@ -1816,6 +1820,15 @@ document.getElementById("resetBtn").addEventListener("click", () => {
   applyRulesAndCalc(null);
 });
 
+MyCalculatorsLanguage.initialize(language => {
+  const nextLanguage = language === "ru" ? "Russian" : "English";
+  if (currentLanguage && currentLanguage !== nextLanguage) {
+    window.location.reload();
+    return;
+  }
+  currentLanguage = nextLanguage;
+  applyStaticTranslations();
+});
 initializeRemoteDatamine();
 
 </script>

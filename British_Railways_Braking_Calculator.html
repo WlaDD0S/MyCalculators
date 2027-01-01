@@ -8,7 +8,8 @@
 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Braking Distance Calculator (miles)</title>
+  <link rel="stylesheet" href="language-switch.css" />
+  <title>Калькулятор тормозного пути</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -40,31 +41,22 @@
       box-shadow: 0 2px 6px rgba(0,0,0,.12);
     }
     .card-header {
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
       margin-bottom: 18px;
     }
+    .card-header .language-switch {
+      grid-column: 3;
+      justify-self: end;
+    }
     h1 {
+      grid-column: 2;
       margin: 0;
       font-size: 24px;
       line-height: 1.2;
-    }
-    .language-link {
-      display: inline-block;
-      width: auto;
-      margin: 0;
-      padding: 7px 9px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: #383838;
-      color: var(--text);
-      font-size: 0.82rem;
-      text-decoration: none;
-    }
-    .language-link:hover, .language-link:focus-visible {
-      background: #454545;
+      text-align: center;
     }
     .grid {
       display: grid;
@@ -120,12 +112,43 @@
       margin-top: 8px;
     }
     .step-count {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
       color: var(--muted);
       font-size: 0.85rem;
       margin: 0 0 14px;
     }
     .step-count strong {
       color: var(--text);
+    }
+    .step-count input[type="number"] {
+      width: 56px;
+      padding: 3px 6px;
+      background: #202020;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.85rem;
+      margin-bottom: 0;
+    }
+    .smooth-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.85rem;
+      user-select: none;
+    }
+    .smooth-toggle input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
     }
     .wiki-decel-value {
       color: var(--muted);
@@ -136,34 +159,73 @@
       margin-bottom: 16px;
     }
     input[type="range"] {
+      --slider-progress: 100%;
       width: 100%;
       accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="range"].smooth-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--accent) var(--slider-progress),
+        #3a3a3a var(--slider-progress),
+        #3a3a3a 100%
+      );
+      outline: none;
+    }
+    input[type="range"].smooth-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #1e1e1e;
+      cursor: pointer;
+    }
+    input[type="range"].smooth-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #1e1e1e;
       cursor: pointer;
     }
     input[type="range"].emergency-active {
       accent-color: var(--danger);
     }
+    input[type="range"].smooth-slider.emergency-active {
+      background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--accent) calc(100% - 10px),
+        var(--danger) calc(100% - 10px),
+        var(--danger) 100%
+      );
+    }
+    input[type="range"].smooth-slider.emergency-active::-webkit-slider-thumb {
+      background: var(--danger);
+    }
+    input[type="range"].smooth-slider.emergency-active::-moz-range-thumb {
+      background: var(--danger);
+    }
     .notch-labels {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
       font-size: 0.68rem;
       color: var(--muted);
       margin-top: 6px;
-      position: relative;
+      text-align: center;
+      gap: 2px;
     }
     .notch-labels span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      flex: 0 0 auto;
-      text-align: center;
-      min-width: 20px;
-    }
-    .notch-labels span:first-child {
-      text-align: left;
-    }
-    .notch-labels span:last-child {
-      text-align: right;
     }
     .notch-labels span.active {
       color: var(--accent);
@@ -209,8 +271,12 @@
     }
     @media (max-width: 540px) {
       body { padding: 10px; }
+      .card-header { grid-template-columns: 1fr; }
+      h1 { grid-column: 1; }
+      .language-switch { grid-column: 1; justify-self: center; }
       .grid { grid-template-columns: 1fr; gap: 0; }
       .card { padding: 12px; }
+      .notch-labels { font-size: 0.62rem; }
     }
   </style>
 </head>
@@ -218,7 +284,10 @@
   <div class="card">
     <div class="card-header">
       <h1 data-i18n="title">Braking Distance</h1>
-      <a class="language-link" href="../en/British_Railways_Braking_Calculator.html" lang="en">English</a>
+      <nav class="language-switch" aria-label="Язык">
+        <button type="button" data-language-choice="ru" lang="ru" aria-label="Русский">RU</button>
+        <button type="button" data-language-choice="en" lang="en" aria-label="English">EN</button>
+      </nav>
     </div>
 
     <div class="grid">
@@ -234,7 +303,7 @@
 
     <label for="trainSelect" data-i18n="train">Train</label>
     <select id="trainSelect" aria-describedby="trainStatus">
-      <option value="" data-i18n="loadingTrains">Loading trains…</option>
+      <option value="" data-i18n="loadingTrains">Loading train list…</option>
     </select>
     <div id="trainStatus" class="train-status" aria-live="polite"></div>
 
@@ -262,7 +331,14 @@
       </div>
     </div>
 
-    <div class="step-count"><span data-i18n="serviceStepCount">Service brake steps</span>: <input id="stepCountValue" type="number" min="1" max="8" step="1" value="8" style="width: 50px; padding: 2px 6px; background: #202020; color: var(--text); border: 1px solid var(--border); border-radius: 4px; font-size: 0.85rem;" /></div>
+    <div class="step-count">
+      <span data-i18n="serviceStepCount">Service brake steps</span>:
+      <input id="stepCountValue" type="number" min="1" max="8" step="1" value="8" />
+      <label class="smooth-toggle" for="smoothBraking">
+        <input id="smoothBraking" type="checkbox" />
+        <span data-i18n="smoothBraking">Smooth service braking</span>
+      </label>
+    </div>
 
     <div class="slider-wrap">
       <label for="brakeNotch"><span data-i18n="brakeStep">Brake step</span>: <strong id="notchName">Full Service</strong></label>
@@ -277,9 +353,10 @@
       <div class="warning" id="calcWarning" role="status" hidden></div>
     </div>
 
-    <canvas id="chart" width="512" height="220"></canvas>
+    <canvas id="chart"></canvas>
   </div>
 
+  <script src="language.js"></script>
   <script>
     const MPH_TO_MPS = 0.44704;
     const METERS_TO_MILES = 0.000621371192;
@@ -343,7 +420,7 @@
         weather: "Weather",
         dryWeather: "Dry / rain with sanding",
         rainWeather: "Rain without sanding",
-        emergencyDecel: "From Consist Stats",
+        emergencyDecel: "Emergency deceleration (m/s²)",
         wikiBrakingLoading: "— loading from Wiki…",
         wikiBrakingValue: "— Wiki: ",
         wikiBrakingMissing: "— Wiki value unavailable",
@@ -362,6 +439,8 @@
         invalidDecel: "Emergency deceleration must be greater than zero.",
         invalidEffectiveDecel: "Effective deceleration must be greater than zero. Check the service settings.",
         approximateTable: "Approximate calculation from the provided table; build-up is modelled as a speed-preserving delay.",
+        smoothBraking: "Smooth service braking",
+        smoothRange: "Smooth"
       },
       ru: {
         title: "Тормозной путь",
@@ -371,33 +450,35 @@
         loadingTrains: "Загрузка списка поездов…",
         selectTrain: "Выберите поезд",
         trainListLoaded: "Названия загружены из British Railway Wiki (Roblox); параметры торможения — из примерной таблицы.",
-        trainListError: "Не удалось загрузить список поездов. Доступно только экстренное торможение.",
+        trainListError: "Не удалось загрузить список поездов с Fandom. Экстренный расчёт доступен.",
         trainSource: "Источник: British Railway Wiki (Roblox)",
-        unsupportedTrain: "Служебное торможение недоступно для этого поезда.",
+        unsupportedTrain: "Для этого поезда нет профиля в таблице торможения. Служебный расчёт недоступен.",
         carCount: "Количество вагонов (4–10)",
-        carCountError: "Введите от 4 до 10 вагонов.",
+        carCountError: "Укажите целое число вагонов от 4 до 10.",
         weather: "Погода",
         dryWeather: "Сухо / дождь с песком",
         rainWeather: "Дождь без песка",
-        emergencyDecel: "Замедление торможения (м/с²)",
-        wikiBrakingLoading: "— загрузка…",
+        emergencyDecel: "Экстренное замедление (м/с²)",
+        wikiBrakingLoading: "— загрузка из Wiki…",
         wikiBrakingValue: "— Wiki: ",
-        wikiBrakingMissing: "— недоступно",
-        wikiBrakingError: "— ошибка загрузки",
+        wikiBrakingMissing: "— в Wiki нет значения",
+        wikiBrakingError: "— ошибка загрузки Wiki",
         serviceStepCount: "Ступени служебного тормоза",
         brakeStep: "Ступень тормоза",
         brakingDistance: "Тормозной путь",
-        effective: "Эффективное",
+        effective: "Эффективное замедление",
         fullService: "Полное служебное",
         emergency: "Экстренное",
         step: "Ступень",
         fullServiceResult: "полное служебное",
         buildDelay: "задержка нарастания",
         enteredRange: "выбранный диапазон скоростей",
-        invalidSpeed: "Конечная скорость должна быть не выше начальной.",
-        invalidDecel: "Значение экстренного торможения должно быть больше нуля.",
-        invalidEffectiveDecel: "Торможение слишком слабое. Проверьте настройки служебного тормоза.",
-        approximateTable: "⚠️ Приблизительно – данные могут быть неточными",
+        invalidSpeed: "Введите корректные скорости; конечная скорость не должна быть выше начальной.",
+        invalidDecel: "Замедление экстренного торможения должно быть больше нуля.",
+        invalidEffectiveDecel: "Эффективное замедление должно быть больше нуля. Проверьте настройки служебного тормоза.",
+        approximateTable: "Приблизительный расчёт по предоставленной таблице; нарастание смоделировано как задержка без изменения скорости.",
+        smoothBraking: "Плавное служебное торможение",
+        smoothRange: "Плавное"
       }
     };
 
@@ -418,11 +499,12 @@
     const effDecelEl = document.getElementById("effDecel");
     const calcWarningEl = document.getElementById("calcWarning");
     const canvas = document.getElementById("chart");
+    const smoothBrakingEl = document.getElementById("smoothBraking");
     const ctx = canvas.getContext("2d");
+
     let currentSteps = 3;
     let notches = [];
-    const PAGE_LANGUAGE = "ru";
-    let currentLanguage = PAGE_LANGUAGE;
+    let currentLanguage = "en";
     let trainPages = [];
     let trainLoadError = false;
     let wikiBrakingRequest = 0;
@@ -465,9 +547,14 @@
 
     function getSemantic() {
       const index = Number(sliderEl.value);
-      if (index === currentSteps) return { type: "emergency" };
+      if (smoothBrakingEl.checked) {
+        if (index >= 101) return { type: "emergency" };
+        if (index === 100) return { type: "full" };
+        return { type: "smooth", percent: clamp(index, 0, 100) };
+      }
+      if (index >= currentSteps) return { type: "emergency" };
       if (index === currentSteps - 1) return { type: "full" };
-      return { type: "step", step: index + 1 };
+      return { type: "step", step: clamp(index, 0, currentSteps - 1) + 1 };
     }
 
     function buildNotches(count) {
@@ -503,6 +590,9 @@
 
     function renderLabels() {
       labelsEl.innerHTML = "";
+      labelsEl.style.display = "grid";
+      labelsEl.style.position = "";
+      labelsEl.style.height = "";
       labelsEl.style.gridTemplateColumns = `repeat(${notches.length}, 1fr)`;
       notches.forEach((notch, index) => {
         const span = document.createElement("span");
@@ -643,12 +733,87 @@
       const profile = selectedProfile();
       currentSteps = profile ? profile.steps : Number(stepCountValueEl.value) || 3;
       stepCountValueEl.value = currentSteps;
-      notches = buildNotches(currentSteps);
-      sliderEl.min = 0;
-      sliderEl.max = currentSteps;
-      applySemantic(semantic, currentSteps);
-      renderLabels();
+      configureSlider(semantic);
       update();
+    }
+
+    function syncSmoothSliderTrack() {
+      if (!smoothBrakingEl.checked) {
+        sliderEl.classList.remove("smooth-slider");
+        sliderEl.style.removeProperty("--slider-progress");
+        return;
+      }
+      sliderEl.classList.add("smooth-slider");
+      const val = clamp(Number(sliderEl.value) || 0, 0, 101);
+      const pct = val >= 101 ? 100 : (val / 100) * 100;
+      sliderEl.style.setProperty("--slider-progress", `${pct}%`);
+    }
+
+    function configureSlider(semantic = getSemantic()) {
+      if (smoothBrakingEl.checked) {
+        sliderEl.min = 0;
+        sliderEl.max = 101;
+        sliderEl.step = 1;
+        stepCountValueEl.disabled = true;
+
+        if (semantic.type === "emergency") {
+          sliderEl.value = 101;
+        } else if (semantic.type === "full") {
+          sliderEl.value = 100;
+        } else if (semantic.type === "step") {
+          sliderEl.value = Math.round((semantic.step / currentSteps) * 100);
+        } else if (semantic.type === "smooth") {
+          sliderEl.value = semantic.percent;
+        }
+
+        labelsEl.innerHTML = "";
+        labelsEl.style.display = "block";
+        labelsEl.style.position = "relative";
+        labelsEl.style.height = "16px";
+        labelsEl.style.gridTemplateColumns = "";
+
+        const left = document.createElement("span");
+        left.textContent = "0%";
+        left.dataset.smooth = "0";
+        left.style.position = "absolute";
+        left.style.left = "0";
+        left.style.transform = "translateX(0)";
+
+        const mid = document.createElement("span");
+        mid.textContent = "100%";
+        mid.dataset.smooth = "100";
+        mid.style.position = "absolute";
+        mid.style.right = currentLanguage === "ru" ? "44px" : "48px";
+        mid.style.transform = "translateX(0)";
+
+        const right = document.createElement("span");
+        right.textContent = currentLanguage === "ru" ? "Экстр." : "Emerg.";
+        right.dataset.smooth = "101";
+        right.dataset.emergency = "true";
+        right.style.position = "absolute";
+        right.style.right = "0";
+        right.style.transform = "translateX(0)";
+
+        labelsEl.append(left, mid, right);
+      } else {
+        sliderEl.classList.remove("smooth-slider");
+        sliderEl.style.removeProperty("--slider-progress");
+        sliderEl.min = 0;
+        sliderEl.max = currentSteps;
+        sliderEl.step = 1;
+        stepCountValueEl.disabled = false;
+        notches = buildNotches(currentSteps);
+        applySemantic(
+          semantic.type === "smooth"
+            ? { type: "step", step: Math.max(1, Math.round((semantic.percent / 100) * currentSteps)) }
+            : semantic,
+          currentSteps
+        );
+        labelsEl.style.display = "";
+        labelsEl.style.position = "";
+        labelsEl.style.height = "";
+        renderLabels();
+      }
     }
 
     function formatDistance(meters, miles) {
@@ -659,109 +824,166 @@
     }
 
     function drawChart(v0Mph, v1Mph, decel, buildTime, selectedMeters) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const pad = { l: 48, r: 20, t: 18, b: 32 };
-      const width = canvas.width - pad.l - pad.r;
-      const height = canvas.height - pad.t - pad.b;
-      const maxSpeed = Math.max(MAX_SPEED_MPH, v0Mph, v1Mph, 1);
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const cssWidth = Math.max(1, Math.round(rect.width || 512));
+      const cssHeight = Math.max(1, Math.round(rect.height || 220));
+
+      if (canvas.width !== Math.round(cssWidth * dpr) || canvas.height !== Math.round(cssHeight * dpr)) {
+        canvas.width = Math.round(cssWidth * dpr);
+        canvas.height = Math.round(cssHeight * dpr);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+      const pad = { l: 48, r: 24, t: 20, b: 32 };
+      const width = cssWidth - pad.l - pad.r;
+      const height = cssHeight - pad.t - pad.b;
+
+      const maxSpeed = v0Mph > 0 ? v0Mph : 1;
       const startSpeed = v0Mph * MPH_TO_MPS;
       const delayMeters = startSpeed * buildTime;
       const stopMeters = decel > 0
         ? delayMeters + (startSpeed * startSpeed) / (2 * decel)
         : 0;
 
-      const ticks = [0, 25, 50, 75, 100, 125];
-      if (maxSpeed > 125) ticks.push(maxSpeed);
-      ctx.font = "10px sans-serif";
-      for (const speed of ticks) {
-        if (speed > maxSpeed) continue;
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      const tickCount = 4;
+      for (let i = 0; i <= tickCount; i++) {
+        const speed = (maxSpeed * i) / tickCount;
         const y = pad.t + height - (speed / maxSpeed) * height;
-        ctx.strokeStyle = "#262626";
+        ctx.strokeStyle = "#2b2b2b";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(pad.l, y);
-        ctx.lineTo(pad.l + width, y);
+        ctx.moveTo(pad.l, Math.round(y) + 0.5);
+        ctx.lineTo(pad.l + width, Math.round(y) + 0.5);
         ctx.stroke();
+
         ctx.fillStyle = "#a3a3a3";
-        ctx.fillText(`${Math.round(speed)}`, 6, y + 3);
+        const label = speed % 1 === 0 ? `${speed}` : speed.toFixed(1);
+        ctx.fillText(label, pad.l - 8, y);
       }
 
       ctx.strokeStyle = "#3a3a3a";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(pad.l, pad.t);
-      ctx.lineTo(pad.l, pad.t + height);
-      ctx.lineTo(pad.l + width, pad.t + height);
+      ctx.moveTo(Math.round(pad.l) + 0.5, pad.t);
+      ctx.lineTo(Math.round(pad.l) + 0.5, pad.t + height + 0.5);
+      ctx.lineTo(pad.l + width, Math.round(pad.t + height) + 0.5);
       ctx.stroke();
 
       ctx.fillStyle = "#a3a3a3";
-      ctx.font = "11px sans-serif";
-      ctx.fillText("0", pad.l, pad.t + height + 20);
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+      ctx.fillText("0", pad.l, pad.t + height + 10);
+
+      ctx.textAlign = "right";
       const totalMiles = stopMeters * METERS_TO_MILES;
       const totalLabel = stopMeters > 0 ? formatDistance(stopMeters, totalMiles) : "—";
-      ctx.fillText(totalLabel, pad.l + width - 48, pad.t + height + 20);
-      if (decel <= 0 || stopMeters <= 0) return;
+      ctx.fillText(totalLabel, pad.l + width, pad.t + height + 10);
+
+      if (decel <= 0 || stopMeters <= 0 || v0Mph <= 0) return;
 
       const xForDistance = distance => pad.l + (distance / stopMeters) * width;
       const yForSpeed = speed => pad.t + height - (speed / maxSpeed) * height;
       const speedAtDistance = distance => {
-        const brakingDistance = Math.max(0, distance - delayMeters);
+        if (distance <= delayMeters) return v0Mph;
+        const brakingDistance = distance - delayMeters;
         const speedSquared = startSpeed * startSpeed - 2 * decel * brakingDistance;
         return Math.sqrt(Math.max(0, speedSquared)) / MPH_TO_MPS;
       };
 
+      if (delayMeters > 0 && delayMeters < stopMeters) {
+        const xDelay = xForDistance(delayMeters);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "#52525b";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xDelay, pad.t);
+        ctx.lineTo(xDelay, pad.t + height);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const curveSteps = 120;
       ctx.strokeStyle = "#475569";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      const curveSteps = 100;
-      for (let index = 0; index <= curveSteps; index++) {
-        const distance = (stopMeters * index) / curveSteps;
-        const x = xForDistance(distance);
-        const y = yForSpeed(speedAtDistance(distance));
-        if (index === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      ctx.moveTo(xForDistance(0), yForSpeed(v0Mph));
+      if (delayMeters > 0) {
+        ctx.lineTo(xForDistance(delayMeters), yForSpeed(v0Mph));
+      }
+      for (let index = 1; index <= curveSteps; index++) {
+        const distance = delayMeters + ((stopMeters - delayMeters) * index) / curveSteps;
+        ctx.lineTo(xForDistance(distance), yForSpeed(speedAtDistance(distance)));
       }
       ctx.stroke();
 
       if (v0Mph > v1Mph && selectedMeters > 0) {
+        const clampedEnd = Math.min(selectedMeters, stopMeters);
         ctx.strokeStyle = "#72d6bd";
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        for (let index = 0; index <= curveSteps; index++) {
-          const distance = (selectedMeters * index) / curveSteps;
-          const x = xForDistance(distance);
-          const y = yForSpeed(speedAtDistance(distance));
-          if (index === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+        ctx.moveTo(xForDistance(0), yForSpeed(v0Mph));
+        if (delayMeters > 0) {
+          ctx.lineTo(xForDistance(Math.min(delayMeters, clampedEnd)), yForSpeed(v0Mph));
+        }
+        if (clampedEnd > delayMeters) {
+          for (let index = 1; index <= curveSteps; index++) {
+            const distance = delayMeters + ((clampedEnd - delayMeters) * index) / curveSteps;
+            ctx.lineTo(xForDistance(distance), yForSpeed(speedAtDistance(distance)));
+          }
         }
         ctx.stroke();
 
         ctx.fillStyle = "#72d6bd";
-        for (const distance of [0, selectedMeters]) {
+        for (const distance of [0, clampedEnd]) {
           ctx.beginPath();
-          ctx.arc(xForDistance(distance), yForSpeed(speedAtDistance(distance)), 3, 0, Math.PI * 2);
+          ctx.arc(xForDistance(distance), yForSpeed(speedAtDistance(distance)), 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
       ctx.fillStyle = "#72d6bd";
-      ctx.font = "10px sans-serif";
-      ctx.fillText(
-        `— ${t("enteredRange")}`,
-        pad.l + width - (currentLanguage === "ru" ? 160 : 145),
-        pad.t + 12
-      );
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText(`— ${t("enteredRange")}`, pad.l + width, pad.t - 2);
     }
 
     function update() {
-      const index = clamp(Number(sliderEl.value) || 0, 0, notches.length - 1);
-      const notch = notches[index];
+      const isSmooth = smoothBrakingEl.checked;
+      let notch;
+
+      if (isSmooth) {
+        const val = clamp(Number(sliderEl.value) || 0, 0, 101);
+        if (val >= 101) {
+          notch = { type: "emergency", label: t("emergency"), factor: 1 };
+        } else if (val === 100) {
+          notch = { type: "full", label: `${t("fullService")} (100%)`, factor: 1 };
+        } else {
+          notch = { type: "smooth", label: `${t("smoothRange")} (${val}%)`, factor: val / 100, percent: val };
+        }
+        document.querySelectorAll("#notchLabels span").forEach(span => {
+          span.classList.toggle("active", Number(span.dataset.smooth) === val);
+        });
+      } else {
+        const index = clamp(Number(sliderEl.value) || 0, 0, notches.length - 1);
+        notch = notches[index];
+        document.querySelectorAll("#notchLabels span").forEach(span => {
+          span.classList.toggle("active", Number(span.dataset.i) === index);
+        });
+      }
+
       notchNameEl.textContent = notch.label;
       sliderEl.classList.toggle("emergency-active", notch.type === "emergency");
       notchNameEl.classList.toggle("emergency-active", notch.type === "emergency");
-      document.querySelectorAll("#notchLabels span").forEach(span => {
-        span.classList.toggle("active", Number(span.dataset.i) === index);
-      });
+      syncSmoothSliderTrack();
 
       const startValue = Number(startEl.value);
       const endValue = Number(endEl.value);
@@ -795,7 +1017,7 @@
         const classMatch = title.match(/\bClass\s+(\d{2,3})\b/i);
         const isLocomotive = Boolean(classMatch && LOCOMOTIVE_PROFILES[classMatch[1]]);
         const cars = Number(carCountEl.value);
-        
+
         let lengthFactor = 1.0;
         if (isLocomotive) {
           if (!Number.isInteger(cars) || cars < LOCO_CARS_MIN || cars > LOCO_CARS_MAX) {
@@ -844,7 +1066,9 @@
       }
 
       const step = notch.type === "full" ? profile.steps : notch.step;
-      const stepFactor = step / profile.steps;
+      const stepFactor = isSmooth
+        ? (notch.type === "full" ? 1 : notch.factor)
+        : ((notch.type === "full" ? profile.steps : notch.step) / profile.steps);
       const effectiveDecel = profile.aMax * profile.kLength * stepFactor * weatherFactor;
       if (effectiveDecel <= 0) {
         milesEl.textContent = "—";
@@ -861,9 +1085,11 @@
       const miles = meters * METERS_TO_MILES;
       milesEl.textContent = formatDistance(meters, miles);
 
-      const stepDescription = step === profile.steps
-        ? `${t("fullServiceResult")} (${t("step").toLowerCase()} ${profile.steps})`
-        : `${t("step").toLowerCase()} ${step} / ${profile.steps}`;
+      const stepDescription = isSmooth
+        ? (notch.type === "full" ? `${t("fullServiceResult")} (100%)` : `${notch.percent}%`)
+        : (step === profile.steps
+            ? `${t("fullServiceResult")} (${t("step").toLowerCase()} ${profile.steps})`
+            : `${t("step").toLowerCase()} ${step} / ${profile.steps}`);
       let sub = `${t("effective")}: ${effectiveDecel.toFixed(2)} m/s² · ${stepDescription}`;
       if (buildDelay > 0) sub += ` · ${t("buildDelay")}: ${buildDelay.toFixed(2)} s`;
       if (miles < MILES_THRESHOLD) sub += ` · ${miles.toFixed(3)} mi`;
@@ -882,10 +1108,7 @@
         element.textContent = t(element.dataset.i18n);
       });
       renderWikiBrakingLabel();
-      const semantic = getSemantic();
-      notches = buildNotches(currentSteps);
-      applySemantic(semantic, currentSteps);
-      renderLabels();
+      configureSlider(getSemantic());
       if (trainPages.length === 0) {
         trainSelectEl.options[0].textContent = t(trainLoadError ? "selectTrain" : "loadingTrains");
       }
@@ -971,14 +1194,6 @@
       }
     }
 
-    currentSteps = 3;
-    notches = buildNotches(currentSteps);
-    sliderEl.min = 0;
-    sliderEl.max = currentSteps;
-    sliderEl.value = currentSteps;
-    renderLabels();
-    update();
-
     startEl.addEventListener("input", update);
     endEl.addEventListener("input", update);
     decelEl.addEventListener("input", () => {
@@ -997,13 +1212,22 @@
       const steps = Number(stepCountValueEl.value);
       if (steps >= 1 && steps <= 8) {
         currentSteps = steps;
-        notches = buildNotches(currentSteps);
-        sliderEl.max = currentSteps;
-        renderLabels();
+        configureSlider(getSemantic());
         update();
       }
     });
-    applyLanguage(PAGE_LANGUAGE);
+    smoothBrakingEl.addEventListener("change", () => {
+      configureSlider(getSemantic());
+      update();
+    });
+    window.addEventListener("resize", update);
+
+    currentSteps = 3;
+    notches = buildNotches(currentSteps);
+    sliderEl.min = 0;
+    sliderEl.max = currentSteps;
+    sliderEl.value = currentSteps;
+    MyCalculatorsLanguage.initialize(applyLanguage);
     initializeTrainList();
   </script>
 </body>

@@ -7,7 +7,7 @@ Two standalone browser calculators. No installation, build step, or backend is r
 
 ## Quick start
 
-Open [MyCalculators](https://wladd0s.github.io/MyCalculators/en) for the calculator menu, or open either calculator file directly.
+Open [MyCalculators](https://wladd0s.github.io/MyCalculators/) to use the single catalog and calculator pages. The first visit selects Russian when the browser's primary language starts with `ru`, and English otherwise. A manual RU/EN choice is remembered across pages. You can also open the [braking calculator](British_Railways_Braking_Calculator.html) or [War Thunder SP calculator](War_Thunder_SP_Calculator.html) directly.
 
 <a id="braking-calculator-en"></a>
 ## British Railways Braking Calculator
@@ -44,7 +44,7 @@ Original source code is licensed under the [MIT License](LICENSE). The license d
 
 ## Быстрый запуск
 
-Откройте [МоиКалькуляторы](https://wladd0s.github.io/MyCalculators/ru) для страницы калькуляторов.
+Откройте [МоиКалькуляторы](https://wladd0s.github.io/MyCalculators/) — при первом посещении русский выберется, если основной язык браузера начинается с `ru`, иначе английский. Выбор RU/EN запоминается и применяется на всех страницах. Калькуляторы можно открыть напрямую: [тормозной путь](British_Railways_Braking_Calculator.html) и [SP War Thunder](War_Thunder_SP_Calculator.html).
 
 <a id="braking-calculator-ru"></a>
 ## British Railways Braking Calculator
